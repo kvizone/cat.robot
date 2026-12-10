@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Robot Runner</title>
+    <title>Cat Robot</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -96,6 +96,51 @@
             touch-action: pan-y;
             padding: 0;
             align-items: stretch;
+            background-color: transparent;
+        }
+
+        /* Cena viva: o topo fica transparente e mostra o jogo rodando no canvas */
+        .cena-topo {
+            position: relative;
+            flex: none;
+            height: 45%;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 12%;
+        }
+        .letreiro {
+            position: relative;
+            z-index: 1;
+            width: 82%;
+            padding: 18px 12px 14px;
+            text-align: center;
+            background: var(--bg-color);
+            border: 5px solid var(--fg-color);
+            box-shadow: 6px 6px 0 var(--fg-color);
+        }
+        .letreiro h1 {
+            margin: 0 0 10px;
+            font-size: clamp(22px, 7.4vmin, 36px);
+            line-height: 1.2;
+            color: var(--accent-red);
+            text-shadow: 3px 3px 0 var(--dark-red), -2px 0 0 var(--fg-color), 2px 0 0 var(--fg-color), 0 -2px 0 var(--fg-color), 0 2px 0 var(--fg-color);
+        }
+        .letreiro .subtitle { margin: 0 auto; color: var(--dark-blue); }
+        .poste {
+            position: absolute;
+            left: 50%;
+            top: 30%;
+            bottom: 0;
+            width: 8px;
+            margin-left: -4px;
+            background: var(--dark-blue);
+        }
+        #start-screen .start-screen-main {
+            background: var(--bg-color);
+            border-top: 6px solid var(--fg-color);
+            padding-top: 26px;
+            flex: 1 0 auto;
         }
 
         .start-screen-main {
@@ -722,12 +767,16 @@
                     </svg>
                 </button>
 
-                <div class="start-screen-main">
-                <div class="start-hero">
-                    <canvas id="start-cat-canvas" width="80" height="84" aria-hidden="true"></canvas>
-                    <h1>ROBOT RUNNER</h1>
-                    <p class="subtitle">Capture as pombas e desvie das IAs.</p>
+                <div class="cena-topo">
+                    <div class="letreiro">
+                        <h1>CAT ROBOT</h1>
+                        <p class="subtitle">Capture as pombas e desvie das IAs.</p>
+                    </div>
+                    <span class="poste" aria-hidden="true"></span>
                 </div>
+
+                <div class="start-screen-main">
+                <canvas id="start-cat-canvas" width="80" height="84" aria-hidden="true" style="display:none"></canvas>
 
                 <div class="input-group">
                     <label for="player-name">ENTER NAME:</label>
@@ -1525,6 +1574,98 @@
             [0,0,0,0,8,8,0,8,8,0,0,0]
         ];
 
+
+        // Inimigos (IAs): dois quadros cada, alternando pra parecer que andam/piscam
+        const sprMonitorA = [
+            [0,1,1,1,1,1,1,1,1,1,1,0],
+            [1,6,6,6,6,6,6,6,6,6,6,1],
+            [1,6,1,1,1,1,1,1,1,1,6,1],
+            [1,6,1,7,2,2,2,2,7,1,6,1],
+            [1,6,1,2,7,2,2,7,2,1,6,1],
+            [1,6,1,2,2,2,2,2,2,1,6,1],
+            [1,6,1,2,4,4,4,2,2,1,6,1],
+            [1,6,1,1,1,1,1,1,1,1,6,1],
+            [1,6,6,6,6,6,6,6,7,6,6,1],
+            [0,1,1,1,1,1,1,1,1,1,1,0],
+            [0,0,0,1,2,0,0,2,1,0,0,0],
+            [0,0,1,1,1,0,0,1,1,1,0,0]
+        ];
+        const sprMonitorB = [
+            [0,1,1,1,1,1,1,1,1,1,1,0],
+            [1,6,6,6,6,6,6,6,6,6,6,1],
+            [1,6,1,1,1,1,1,1,1,1,6,1],
+            [1,6,1,2,2,2,2,2,2,1,6,1],
+            [1,6,1,7,7,2,2,7,7,1,6,1],
+            [1,6,1,2,2,2,2,2,2,1,6,1],
+            [1,6,1,2,2,4,4,2,2,1,6,1],
+            [1,6,1,1,1,1,1,1,1,1,6,1],
+            [1,6,6,6,6,6,6,6,7,6,6,1],
+            [0,1,1,1,1,1,1,1,1,1,1,0],
+            [0,0,1,2,0,0,0,0,2,1,0,0],
+            [0,1,1,1,0,0,0,0,1,1,1,0]
+        ];
+        const sprRobotA = [
+            [0,0,0,0,0,1,1,0,0,0,0,0],
+            [0,0,0,0,0,7,7,0,0,0,0,0],
+            [0,0,1,1,1,1,1,1,1,1,0,0],
+            [0,1,2,2,2,2,2,2,2,2,1,0],
+            [0,1,2,7,7,2,2,7,7,2,1,0],
+            [0,1,2,2,2,2,2,2,2,2,1,0],
+            [0,1,2,1,2,1,2,1,2,2,1,0],
+            [0,0,1,1,1,1,1,1,1,1,0,0],
+            [1,1,1,5,5,5,5,5,5,1,1,1],
+            [1,0,1,5,4,5,5,5,5,1,0,1],
+            [0,0,1,5,5,5,5,5,5,1,0,0],
+            [0,0,1,1,1,0,0,1,1,1,0,0]
+        ];
+        const sprRobotB = [
+            [0,0,0,0,0,1,1,0,0,0,0,0],
+            [0,0,0,0,0,1,1,0,0,0,0,0],
+            [0,0,1,1,1,1,1,1,1,1,0,0],
+            [0,1,2,2,2,2,2,2,2,2,1,0],
+            [0,1,2,2,7,7,2,2,7,7,1,0],
+            [0,1,2,2,2,2,2,2,2,2,1,0],
+            [0,1,2,1,2,1,2,1,2,2,1,0],
+            [0,0,1,1,1,1,1,1,1,1,0,0],
+            [1,1,1,5,5,5,5,5,5,1,1,1],
+            [1,0,1,5,5,5,5,4,5,1,0,1],
+            [0,0,1,5,5,5,5,5,5,1,0,0],
+            [0,0,1,1,1,0,1,1,1,0,0,0]
+        ];
+        const sprDroneA = [
+            [1,1,1,1,0,0,0,0,1,1,1,1],
+            [0,0,0,0,1,0,0,1,0,0,0,0],
+            [0,0,0,1,1,1,1,1,1,0,0,0],
+            [0,0,1,2,2,2,2,2,2,1,0,0],
+            [0,1,2,2,5,5,5,5,2,2,1,0],
+            [0,1,2,5,1,7,7,1,5,2,1,0],
+            [0,1,2,2,5,5,5,5,2,2,1,0],
+            [0,0,1,1,1,1,1,1,1,1,0,0],
+            [0,0,0,1,0,0,0,0,1,0,0,0],
+            [0,0,1,1,0,0,0,0,1,1,0,0],
+            [0,0,0,0,0,0,0,0,0,0,0,0],
+            [0,0,0,0,7,0,0,7,0,0,0,0]
+        ];
+        const sprDroneB = [
+            [0,1,1,0,0,0,0,0,0,1,1,0],
+            [0,0,0,0,1,0,0,1,0,0,0,0],
+            [0,0,0,1,1,1,1,1,1,0,0,0],
+            [0,0,1,2,2,2,2,2,2,1,0,0],
+            [0,1,2,2,5,5,5,5,2,2,1,0],
+            [0,1,2,5,7,1,1,7,5,2,1,0],
+            [0,1,2,2,5,5,5,5,2,2,1,0],
+            [0,0,1,1,1,1,1,1,1,1,0,0],
+            [0,0,0,1,0,0,0,0,1,0,0,0],
+            [0,0,1,1,0,0,0,0,1,1,0,0],
+            [0,0,0,0,0,0,0,0,0,0,0,0],
+            [0,0,0,7,0,0,0,0,7,0,0,0]
+        ];
+
+        // Gato tonto (olho em X) pra animação de quando bate
+        const sprCatTonto = sprCatRun1.map(l => l.slice());
+        sprCatTonto[4][8] = 0; sprCatTonto[4][10] = 0;
+        sprCatTonto[5][8] = 7; sprCatTonto[5][10] = 7;
+
         let gameState = 'START';
         let score = 0;
         let pigeonsCaptured = 0;
@@ -1586,109 +1727,142 @@
             drawSpriteWithPalette(sprStartCatSitting, startCatCtx, offsetX, offsetY, START_CAT_SCALE, PALETTE);
         }
 
-        function drawSkyDither(context) {
-            context.fillStyle = BG_COLOR;
-            for (let y = 0; y < 90; y++) {
-                const density = 1 - y / 90;
+        // ===================== CENÁRIO =====================
+        // Dois temas que se alternam devagar: manhã pastel e céu azul.
+        // Cada tema tem céu (parado), prédios de longe e prédios de perto (com parallax).
+        const TEMA_DURACAO_MS = 40000;     // quanto tempo cada céu fica
+        const TEMA_TRANSICAO_MS = 6000;    // quanto dura o degradê de um pro outro
+        const LARGURA_CAMADA = 1200;
+        const TEMAS = {
+            pastel: {
+                ceu: ['#f5fbff', '#fdf4f7', '#fde7ef', '#fbdce8'],
+                sol: '#ffe9a8', solX: 450, solY: 220, solR: 70,
+                nuvem: '#f5fbff', nuvemSombra: '#efe8f0',
+                longe: '#f3d9e4', perto: '#ecc5d6', janela: '#ffffff', arvores: false
+            },
+            azul: {
+                ceu: ['#bfe4ff', '#d4edff', '#e8f6ff', '#f5fbff'],
+                sol: '#fff4b8', solX: 120, solY: 160, solR: 56,
+                nuvem: '#f5fbff', nuvemSombra: '#d8ecf8',
+                longe: '#cfe3f2', perto: '#b9d3e8', janela: '#f5fbff', arvores: true
+            }
+        };
+        let cenario = null;
+        let bgScroll = 0;
+        const nuvens = [
+            { x: 40, y: 150, u: 10 }, { x: 300, y: 300, u: 8 }, { x: 120, y: 430, u: 7 },
+            { x: 460, y: 110, u: 9 }, { x: 520, y: 480, u: 7 }
+        ];
+        const inicioCenario = performance.now();
+
+        function sementeAleatoria(seed) {
+            let s = seed;
+            return () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+        }
+
+        function pintarCeu(c, t) {
+            const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+            const n = t.ceu.length - 1;
+            for (let y = 0; y < GROUND_Y; y += 4) {
+                const pos = (y / GROUND_Y) * n;
+                const i = Math.min(Math.floor(pos), n - 1);
+                const f = pos - i;
                 for (let x = 0; x < CANVAS_WIDTH; x += 4) {
-                    if ((x + y * 3) % 9 < density * 5) {
-                        context.fillRect(x, y, 2, 2);
+                    c.fillStyle = f * 16 > bayer[(y / 4) % 4][(x / 4) % 4] ? t.ceu[i + 1] : t.ceu[i];
+                    c.fillRect(x, y, 4, 4);
+                }
+            }
+            c.fillStyle = t.sol;
+            for (let y = -t.solR; y < t.solR; y += 6) {
+                const w = Math.floor(Math.sqrt(Math.max(0, t.solR * t.solR - y * y)) / 6) * 6;
+                c.fillRect(t.solX - w, t.solY + y, w * 2, 6);
+            }
+        }
+
+        function pintarPredios(c, base, cor, altMin, altMax, seed, janela, arvores) {
+            const rnd = sementeAleatoria(seed);
+            let x = 0;
+            while (x < LARGURA_CAMADA) {
+                const w = 40 + Math.floor(rnd() * 50);
+                const h = altMin + Math.floor(rnd() * (altMax - altMin));
+                const ww = Math.min(w, LARGURA_CAMADA - x);   // fecha certinho no fim pra emendar
+                c.fillStyle = cor;
+                c.fillRect(x, base - h, ww, h);
+                if (rnd() < 0.4) c.fillRect(x + Math.floor(ww / 3), base - h - 12, 8, 12);
+                if (rnd() < 0.25) c.fillRect(x + Math.floor(ww / 2), base - h - 30, 2, 30);
+                if (janela) {
+                    c.fillStyle = janela;
+                    for (let yy = base - h + 10; yy < base - 8; yy += 14) {
+                        for (let xx = x + 6; xx < x + ww - 8; xx += 12) {
+                            if (rnd() < 0.35) c.fillRect(xx, yy, 6, 7);
+                        }
                     }
+                }
+                x += w + Math.floor(rnd() * 6);
+            }
+            if (arvores) {
+                for (let ax = 30; ax < LARGURA_CAMADA; ax += 110) {
+                    c.fillStyle = '#9ec3a8';
+                    c.fillRect(ax, GROUND_Y - 34, 6, 34);
+                    c.fillStyle = '#bfe0c6';
+                    c.beginPath();
+                    c.ellipse(ax + 3, GROUND_Y - 49, 21, 21, 0, 0, Math.PI * 2);
+                    c.fill();
                 }
             }
         }
 
-        function drawPixelCloud(context, cx, cy, unit) {
-            context.fillStyle = SCENE_FAR;
-            const blocks = [
-                [0, 1, 3], [1, 0, 4], [1, 1, 5], [2, 1, 3], [0, 2, 2], [3, 2, 2]
-            ];
-            for (const [bx, by, bw] of blocks) {
-                context.fillRect(cx + bx * unit, cy + by * unit, bw * unit, unit);
+        function montarTema(t, seed) {
+            const novo = (w) => { const c = document.createElement('canvas'); c.width = w; c.height = GROUND_Y; return c; };
+            const ceu = novo(CANVAS_WIDTH), longe = novo(LARGURA_CAMADA), perto = novo(LARGURA_CAMADA);
+            pintarCeu(ceu.getContext('2d'), t);
+            pintarPredios(longe.getContext('2d'), GROUND_Y - 20, t.longe, 160, 320, seed, null, false);
+            pintarPredios(perto.getContext('2d'), GROUND_Y - 6, t.perto, 80, 190, seed + 7, t.janela, t.arvores);
+            return { ceu, longe, perto, t };
+        }
+
+        function montarCenario() {
+            cenario = { pastel: montarTema(TEMAS.pastel, 2), azul: montarTema(TEMAS.azul, 21) };
+        }
+
+        // 0 = manhã pastel, 1 = céu azul (com degradê suave entre os dois)
+        function misturaDoCeu() {
+            const ciclo = 2 * (TEMA_DURACAO_MS + TEMA_TRANSICAO_MS);
+            const t = (performance.now() - inicioCenario) % ciclo;
+            const A = TEMA_DURACAO_MS, B = A + TEMA_TRANSICAO_MS, C = B + TEMA_DURACAO_MS;
+            let k;
+            if (t < A) k = 0;
+            else if (t < B) k = (t - A) / TEMA_TRANSICAO_MS;
+            else if (t < C) k = 1;
+            else k = 1 - (t - C) / TEMA_TRANSICAO_MS;
+            return k * k * (3 - 2 * k);
+        }
+
+        function camada(img, fator) {
+            const off = Math.floor((bgScroll * fator) % LARGURA_CAMADA);
+            ctx.drawImage(img, -off, 0);
+            ctx.drawImage(img, LARGURA_CAMADA - off, 0);
+        }
+
+        function pintarNuvens(t) {
+            for (const n of nuvens) {
+                const x = ((n.x - bgScroll * 0.04 - (performance.now() - inicioCenario) * 0.004) % (CANVAS_WIDTH + 120) + CANVAS_WIDTH + 120) % (CANVAS_WIDTH + 120) - 120;
+                for (const [bx, by, bw] of [[0, 1, 3], [1, 0, 4], [1, 1, 6], [2, 1, 4], [0, 2, 2], [4, 2, 2]]) {
+                    ctx.fillStyle = t.nuvem;
+                    ctx.fillRect(Math.round(x + bx * n.u), n.y + by * n.u, bw * n.u, n.u);
+                    ctx.fillStyle = t.nuvemSombra;
+                    ctx.fillRect(Math.round(x + bx * n.u), n.y + (by + 1) * n.u - 3, bw * n.u, 3);
+                }
             }
         }
 
-        function drawDistantHill(context, x, groundY, width, height) {
-            context.fillStyle = SCENE_FAR;
-            for (let row = 0; row < height; row++) {
-                const inset = Math.floor((height - row) * 0.22);
-                context.fillRect(x + inset, groundY - height + row, width - inset * 2, 1);
-            }
-        }
-
-        function drawFarHouse(context, x, groundY, width, height) {
-            const top = groundY - height;
-            context.fillStyle = SCENE_FAR;
-            context.fillRect(x, top + 4, width, height - 4);
-            context.fillRect(x - 2, top, width + 4, 4);
-        }
-
-        function drawFarTree(context, x, groundY) {
-            context.fillStyle = SCENE_FAR;
-            context.fillRect(x - 2, groundY - 14, 4, 14);
-            context.fillRect(x - 10, groundY - 22, 20, 8);
-            context.fillRect(x - 7, groundY - 28, 14, 6);
-            context.fillRect(x - 4, groundY - 32, 8, 4);
-        }
-
-        function drawUtilityPole(context, x, groundY) {
-            context.fillStyle = SCENE_FAR;
-            context.fillRect(x, groundY - 52, 2, 52);
-            context.fillRect(x - 8, groundY - 48, 18, 2);
-            context.fillRect(x - 6, groundY - 40, 14, 2);
-        }
-
-        function buildStaticBackground() {
-            const bg = document.createElement('canvas');
-            bg.width = CANVAS_WIDTH;
-            bg.height = GROUND_Y;
-            const bctx = bg.getContext('2d');
-            const horizon = GROUND_Y - 58;
-
-            bctx.fillStyle = SKY_COLOR;
-            bctx.fillRect(0, 0, CANVAS_WIDTH, GROUND_Y);
-            drawSkyDither(bctx);
-
-            drawPixelCloud(bctx, 55, 38, 5);
-            drawPixelCloud(bctx, 195, 62, 4);
-            drawPixelCloud(bctx, 340, 28, 5);
-            drawPixelCloud(bctx, 470, 72, 4);
-            drawPixelCloud(bctx, 520, 34, 3);
-
-            drawDistantHill(bctx, 0, horizon + 18, 120, 18);
-            drawDistantHill(bctx, CANVAS_WIDTH - 100, horizon + 16, 100, 16);
-
-            drawFarHouse(bctx, 28, horizon + 18, 38, 18);
-            drawFarHouse(bctx, 72, horizon + 18, 52, 24);
-            drawFarHouse(bctx, 132, horizon + 18, 44, 20);
-            drawFarHouse(bctx, 182, horizon + 18, 36, 16);
-            drawFarHouse(bctx, 224, horizon + 18, 58, 26);
-            drawFarHouse(bctx, 290, horizon + 18, 42, 19);
-            drawFarHouse(bctx, 340, horizon + 18, 48, 22);
-            drawFarHouse(bctx, 396, horizon + 18, 34, 17);
-            drawFarHouse(bctx, 438, horizon + 18, 56, 25);
-            drawFarHouse(bctx, 502, horizon + 18, 40, 18);
-            drawFarHouse(bctx, 550, horizon + 18, 46, 21);
-
-            drawFarTree(bctx, 118, horizon + 18);
-            drawFarTree(bctx, 268, horizon + 18);
-            drawFarTree(bctx, 378, horizon + 18);
-            drawFarTree(bctx, 488, horizon + 18);
-
-            drawUtilityPole(bctx, 168, horizon + 18);
-            drawUtilityPole(bctx, 418, horizon + 18);
-
-            bctx.strokeStyle = SCENE_FAR;
-            bctx.lineWidth = 1;
-            bctx.beginPath();
-            bctx.moveTo(168, horizon - 34);
-            bctx.lineTo(418, horizon - 34);
-            bctx.stroke();
-
-            bctx.fillStyle = GROUND_COLOR;
-            bctx.fillRect(0, horizon + 18, CANVAS_WIDTH, GROUND_Y - horizon - 18);
-
-            return bg;
+        function pintarTema(tema, alpha) {
+            ctx.globalAlpha = alpha;
+            ctx.drawImage(tema.ceu, 0, 0);
+            pintarNuvens(tema.t);
+            camada(tema.longe, 0.08);
+            camada(tema.perto, 0.25);
+            ctx.globalAlpha = 1;
         }
 
         function updateGroundScroll(speed) {
@@ -1727,10 +1901,10 @@
         }
 
         function drawStaticBackground() {
-            if (!staticBackgroundCanvas) {
-                staticBackgroundCanvas = buildStaticBackground();
-            }
-            ctx.drawImage(staticBackgroundCanvas, 0, 0);
+            if (!cenario) montarCenario();
+            const k = misturaDoCeu();
+            pintarTema(cenario.pastel, 1);
+            if (k > 0.001) pintarTema(cenario.azul, k);
         }
 
         function updateHud() {
@@ -1767,7 +1941,8 @@
         function spawnObstacle() {
             const rand = Math.random();
             const type = rand < 0.4 ? 'drone' : (rand < 0.7 ? 'monitor' : 'robot');
-            const sprite = type === 'drone' ? sprDrone : (type === 'monitor' ? sprMonitor : sprRobotObs);
+            const quadros = type === 'drone' ? [sprDroneA, sprDroneB] : (type === 'monitor' ? [sprMonitorA, sprMonitorB] : [sprRobotA, sprRobotB]);
+            const sprite = quadros[0];
             const width = sprite[0].length * CAT_SCALE;
             const height = sprite.length * CAT_SCALE;
 
@@ -1783,7 +1958,9 @@
                 y: yPos,
                 width,
                 height,
-                sprite
+                sprite,
+                quadros,
+                fase: Math.random() * 20
             });
         }
 
@@ -1871,6 +2048,7 @@
             }
 
             updateGroundScroll(currentSpeed * timeScale);
+            bgScroll += currentSpeed * timeScale;
 
             const spawnInterval = Math.max(1, Math.floor(70 / speedMultiplier));
             const newFramesInt = Math.floor(frames);
@@ -1897,7 +2075,7 @@
                 };
 
                 if (checkCollision(hitBox1, hitBox2)) {
-                    gameOver();
+                    comecarBatida(obstacles[i]);
                     return;
                 }
             }
@@ -1940,11 +2118,142 @@
             drawSprite(activeSprite, robot.x, drawY, CAT_SCALE);
 
             for (const obs of obstacles) {
-                drawSprite(obs.sprite, obs.x, obs.y, CAT_SCALE);
+                if (obs === inimigoQueAcertou && Math.floor(performance.now() / 90) % 2) continue;   // pisca quando acerta
+                const q = obs.quadros ? obs.quadros[Math.floor((frames + obs.fase) / 14) % 2] : obs.sprite;
+                drawSprite(q, obs.x, obs.y, CAT_SCALE);
             }
 
             for (const pigeon of pigeons) {
                 drawSprite(pigeon.sprite, pigeon.x, pigeon.y, CAT_SCALE);
+            }
+        }
+
+        // ===================== BATIDA =====================
+        const BATIDA_MS = 1400;
+        let batida = null;
+        let inimigoQueAcertou = null;
+
+        function comecarBatida(obs) {
+            playCrashTrash();
+            inimigoQueAcertou = obs;
+            const cx = robot.x + 24, cy = (robot.isGrounded ? GROUND_Y - 12 * CAT_SCALE : robot.y) + 20;
+            const faiscas = [];
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * Math.PI * 2;
+                faiscas.push({ x: cx, y: cy, vx: Math.cos(a) * (3 + Math.random() * 3), vy: Math.sin(a) * (3 + Math.random() * 3) - 2 });
+            }
+            batida = { inicio: performance.now(), x: robot.x, y: cy - 20, faiscas };
+            gameState = 'HIT';
+        }
+
+        function spriteGirado(spr, angulo, cor) {
+            const c = document.createElement('canvas');
+            c.width = c.height = 12 * CAT_SCALE * 2;
+            const g = c.getContext('2d');
+            g.translate(c.width / 2, c.height / 2);
+            g.rotate(angulo);
+            g.translate(-6 * CAT_SCALE, -6 * CAT_SCALE);
+            if (cor) {
+                g.fillStyle = cor;
+                for (let r2 = 0; r2 < spr.length; r2++) for (let c2 = 0; c2 < spr[r2].length; c2++) if (spr[r2][c2]) g.fillRect(c2 * CAT_SCALE, r2 * CAT_SCALE, CAT_SCALE, CAT_SCALE);
+            } else drawSpriteWithPalette(spr, g, 0, 0, CAT_SCALE, PALETTE);
+            return c;
+        }
+
+        function desenharBatida() {
+            const t = performance.now() - batida.inicio;
+            ctx.save();
+            if (t < 450) {
+                const a = 10 * (1 - t / 450);
+                ctx.translate((Math.random() - 0.5) * a, (Math.random() - 0.5) * a);
+            }
+            drawStaticBackground();
+            drawGround();
+            for (const obs of obstacles) {
+                if (obs === inimigoQueAcertou && Math.floor(t / 90) % 2) continue;
+                drawSprite(obs.quadros ? obs.quadros[0] : obs.sprite, obs.x, obs.y, CAT_SCALE);
+            }
+            for (const pigeon of pigeons) drawSprite(pigeon.sprite, pigeon.x, pigeon.y, CAT_SCALE);
+
+            // gato: clarão branco, depois tonto caindo pra trás
+            const k = Math.min(1, t / 700);
+            const gx = batida.x - k * 40;
+            const gy = batida.y - Math.sin(k * Math.PI) * 50 + k * 20;
+            if (t < 160) {
+                const contorno = spriteGirado(sprCatRun1, 0, FG_COLOR);
+                for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) ctx.drawImage(contorno, gx - 24 + dx, gy - 24 + dy);
+                ctx.drawImage(spriteGirado(sprCatRun1, 0, '#ffffff'), gx - 24, gy - 24);
+            } else {
+                ctx.drawImage(spriteGirado(sprCatTonto, -0.6 * k), gx - 24, gy - 24);
+                // estrelinhas rodando na cabeça
+                ctx.fillStyle = PALETTE[8];
+                for (let i = 0; i < 3; i++) {
+                    const a = t / 180 + (i * Math.PI * 2) / 3;
+                    const sx = gx + 34 + Math.cos(a) * 22, sy = gy - 8 + Math.sin(a) * 7;
+                    ctx.fillRect(sx - 2, sy - 6, 4, 12);
+                    ctx.fillRect(sx - 6, sy - 2, 12, 4);
+                }
+            }
+            // faíscas
+            ctx.fillStyle = PALETTE[8];
+            for (const f of batida.faiscas) {
+                const q = Math.min(t, 600) / 16;
+                const fx = f.x + f.vx * q, fy = f.y + f.vy * q + 0.06 * q * q;
+                if (t < 600) { ctx.fillRect(fx - 2, fy - 6, 4, 12); ctx.fillRect(fx - 6, fy - 2, 12, 4); }
+            }
+            // a IA ri
+            if (t > 350 && inimigoQueAcertou) {
+                ctx.font = '20px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = PALETTE[7];
+                const pulo = Math.floor(t / 150) % 2 ? -4 : 0;
+                ctx.fillText('HA HA', inimigoQueAcertou.x + 24, inimigoQueAcertou.y - 18 + pulo);
+            }
+            ctx.restore();
+            // clarão vermelho no começo
+            if (t < 140) {
+                ctx.fillStyle = 'rgba(239, 36, 58, ' + (0.35 * (1 - t / 140)) + ')';
+                ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            }
+            if (t >= BATIDA_MS) {
+                batida = null;
+                inimigoQueAcertou = null;
+                gameOver(true);
+            }
+        }
+
+        // ===================== TELA INICIAL: CENA VIVA =====================
+        // Na tela inicial o jogo roda sozinho lá no topo: o gato corre e pula as IAs.
+        const CENA_DESLOCAMENTO = 320;   // sobe a cena pra caber no topo da tela inicial
+        let cenaProximoInimigo = 90;
+
+        function atualizarCenaViva(timeScale) {
+            frames += timeScale;
+            const vel = 5;
+            updateGroundScroll(vel * timeScale);
+            bgScroll += vel * timeScale;
+            cenaProximoInimigo -= timeScale;
+            if (cenaProximoInimigo <= 0) {
+                spawnObstacle();
+                cenaProximoInimigo = 110 + Math.random() * 90;
+            }
+            for (const obs of obstacles) obs.x -= vel * timeScale;
+            obstacles = obstacles.filter(o => o.x + o.width > 0);
+            // o gato pula sozinho quando uma IA chega perto (e abaixa pro drone)
+            const prox = obstacles.find(o => o.x > robot.x && o.x - robot.x < 120);
+            robot.isDucking = !!(prox && prox.y < GROUND_Y - 60 && robot.isGrounded);
+            if (prox && prox.y >= GROUND_Y - 60 && robot.isGrounded && prox.x - robot.x < 80) {
+                robot.vy = robot.jumpPower;
+                robot.isGrounded = false;
+            }
+            robot.vy += robot.gravity * timeScale;
+            robot.y += robot.vy * timeScale;
+            const alturaChao = GROUND_Y - (robot.isDucking ? robot.duckHeight : robot.normalHeight);
+            if (robot.y >= alturaChao) { robot.y = alturaChao; robot.vy = 0; robot.isGrounded = true; }
+            robot.height = robot.isDucking ? robot.duckHeight : robot.normalHeight;
+            if (robot.isGrounded) {
+                robot.animationTimer += timeScale;
+                if (robot.animationTimer > 8) { robot.runFrame = (robot.runFrame + 1) % 2; robot.animationTimer = 0; }
             }
         }
 
@@ -1963,6 +2272,16 @@
                 drawPlaying();
             } else if (gameState === 'PAUSED') {
                 drawPlaying();
+            } else if (gameState === 'HIT') {
+                desenharBatida();
+            } else if (gameState === 'START') {
+                atualizarCenaViva(timeScale);
+                ctx.fillStyle = GROUND_COLOR;
+                ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                ctx.save();
+                ctx.translate(0, -CENA_DESLOCAMENTO);
+                drawPlaying();
+                ctx.restore();
             }
             requestAnimationFrame(gameLoop);
         }
@@ -2003,6 +2322,8 @@
         }
 
         function startGame() {
+            batida = null;
+            inimigoQueAcertou = null;
             const name = playerNameInput.value.trim().toUpperCase() || 'PLAYER';
             playerName = name;
             setScreen('hud-screen');
@@ -2010,8 +2331,8 @@
             gameState = 'PLAYING';
         }
 
-        function gameOver() {
-            playCrashTrash();
+        function gameOver(jaTocouSom) {
+            if (!jaTocouSom) playCrashTrash();
             gameState = 'GAMEOVER';
             finalScoreVal.textContent = score;
             finalPigeonsVal.textContent = pigeonsCaptured;
@@ -2353,6 +2674,7 @@
         bindButtonPlim(restartBtn, () => {
             loadLeaderboard();
             setScreen('start-screen');
+            resetGame();
             gameState = 'START';
             playStartCatMeowPurr();
         });
