@@ -846,6 +846,7 @@
         </div>
     </div>
 
+    <script src="/jogos/nomes.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script>
@@ -2342,9 +2343,10 @@
             pauseOverlay.classList.remove('active');
             setScreen('game-over-screen');
             saveScore(playerName, score);
-            if (typeof window.salvarPontuacao === 'function') {
-                window.salvarPontuacao(playerName, score);
-            }
+            const salvarRemoto = () => { if (typeof window.salvarPontuacao === 'function') window.salvarPontuacao(playerName, score); };
+            // nome de quem tem conta na PRISMO não pode ser usado por outra pessoa no ranking
+            if (window.PRISMO_NOMES) window.PRISMO_NOMES.checar(playerName).then(r => { if (r.livre) salvarRemoto(); else window.PRISMO_NOMES.avisar(); });
+            else salvarRemoto();
         }
 
         function saveScore(name, playerScore) {
