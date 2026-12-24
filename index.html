@@ -151,56 +151,6 @@
             padding: 20px 20px 0;
         }
 
-        #start-screen .music-toggle-btn {
-            position: absolute;
-            top: 16px;
-            right: 16px;
-            z-index: 2;
-            pointer-events: auto;
-            width: 44px;
-            height: 44px;
-            background-color: var(--off-white);
-            border: 4px solid var(--fg-color);
-            box-shadow: 3px 3px 0 var(--fg-color);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.1s, background-color 0.1s;
-        }
-
-        #start-screen .music-toggle-btn:hover {
-            background-color: var(--fg-color);
-        }
-
-        #start-screen .music-toggle-btn:hover .music-icon {
-            color: var(--off-white);
-        }
-
-        #start-screen .music-toggle-btn:active {
-            transform: translate(2px, 2px);
-            box-shadow: 1px 1px 0 var(--fg-color);
-        }
-
-        .music-icon {
-            width: 22px;
-            height: 22px;
-            color: var(--fg-color);
-            image-rendering: pixelated;
-        }
-
-        .music-toggle-btn .music-icon-off {
-            display: none;
-        }
-
-        .music-toggle-btn.muted .music-icon-on {
-            display: none;
-        }
-
-        .music-toggle-btn.muted .music-icon-off {
-            display: block;
-        }
-
         .start-hero {
             display: flex;
             flex-direction: column;
@@ -687,18 +637,6 @@
                 height: 40px;
             }
 
-            #start-screen .music-toggle-btn {
-                top: 12px;
-                right: 12px;
-                width: 40px;
-                height: 40px;
-            }
-
-            .music-icon {
-                width: 20px;
-                height: 20px;
-            }
-
             h1 {
                 font-size: 44px;
             }
@@ -753,6 +691,21 @@
         * { font-synthesis: none; }
             label { font-size: 22px !important; }
             #score-display, #pigeons-display, #speed-debuff-indicator { font-size: 30px !important; }
+        /* celular deitado: mostra a faixa do jogo sem esticar o desenho */
+        @media (max-width: 960px) and (max-height: 480px) and (orientation: landscape) {
+            #game-container { width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; border: 0; border-radius: 0; }
+            canvas#gameCanvas { object-fit: cover; object-position: 0 72%; }
+            #game-container:not([data-tela]) #gameCanvas, #game-container[data-tela="start-screen"] #gameCanvas { object-position: 0 45%; }
+            .cena-topo { padding-top: 10px; }
+            .letreiro { width: 56%; padding: 6px 12px; }
+            .letreiro h1 { font-size: 40px; margin: 0; }
+            .letreiro .subtitle { font-size: 18px; line-height: 1.3; }
+            .poste { top: 10%; }
+        }
+        /* placar legível de dia e de noite */
+        .hud-stats { --contorno: #e8e2d9; transition: color .2s, text-shadow .2s; text-shadow: 2px 0 0 var(--contorno), -2px 0 0 var(--contorno), 0 2px 0 var(--contorno), 0 -2px 0 var(--contorno); }
+        .noite .hud-stats { --contorno: #0f1a21; color: #fff6e6; }
+        .noite #speed-debuff-indicator { color: #ff8a93; }
     </style>
 </head>
 <body>
@@ -761,18 +714,6 @@
 
         <div id="ui-layer">
             <div id="start-screen" class="screen active">
-                <button id="music-toggle-btn" class="music-toggle-btn" type="button" aria-label="Desativar música" aria-pressed="true">
-                    <svg class="music-icon music-icon-on" viewBox="0 0 24 24" aria-hidden="true">
-                        <path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4zm11.5 3c0-1.77-1.02-3.29-2.5-4.03v8.06c1.48-.74 2.5-2.26 2.5-4.03z"/>
-                        <path fill="currentColor" d="M17.5 12c0 1.38-.56 2.63-1.46 3.54l1.42 1.42A6.978 6.978 0 0 0 20 12c0-2.4-1.22-4.51-3.08-5.76l-1.42 1.42A4.978 4.978 0 0 1 17.5 12z"/>
-                        <path fill="currentColor" d="M19.07 4.93l-1.41 1.41A8.978 8.978 0 0 1 22 12c0 2.84-1.32 5.37-3.39 7.02l1.42 1.42C21.94 18.7 23.5 15.54 23.5 12c0-3.54-1.56-6.7-4.05-8.89z"/>
-                    </svg>
-                    <svg class="music-icon music-icon-off" viewBox="0 0 24 24" aria-hidden="true">
-                        <path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4zm11.5 3c0-1.77-1.02-3.29-2.5-4.03v8.06c1.48-.74 2.5-2.26 2.5-4.03z"/>
-                        <path fill="currentColor" d="M2.1 2.1 1 3.2l4.2 4.2H4v6h4l5 4v-2.8l4.2 4.2 1.1-1.1L2.1 2.1z"/>
-                    </svg>
-                </button>
-
                 <div class="cena-topo">
                     <div class="letreiro">
                         <h1>CAT ROBOT</h1>
@@ -901,6 +842,9 @@
                 });
             };
 
+            // nome é texto de visitante: nunca entra como código na página
+            const limpo = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
             window.carregarRankingFirebase = function() {
                 database.ref('ranking/').orderByChild('pontuacao').limitToLast(10).once('value', (snapshot) => {
                     const listaRanking = [];
@@ -922,8 +866,8 @@
                     listaRanking.forEach((jogador, index) => {
                         tabela.innerHTML += `
                             <li>
-                              <span>${index + 1}. ${jogador.nome}</span>
-                              <span class="rank-score">${jogador.pontuacao}</span>
+                              <span>${index + 1}. ${limpo(jogador.nome)}</span>
+                              <span class="rank-score">${limpo(jogador.pontuacao)}</span>
                             </li>
                         `;
                     });
@@ -995,7 +939,6 @@
         const leaderboardList = document.getElementById('leaderboard-list');
         const pauseOverlay = document.getElementById('pause-overlay');
         const gameContainer = document.getElementById('game-container');
-        const musicToggleBtn = document.getElementById('music-toggle-btn');
         const scrapForm = document.getElementById('scrap-form');
         const scrapNameInput = document.getElementById('scrap-name');
         const scrapMessageInput = document.getElementById('scrap-message');
@@ -1008,150 +951,66 @@
         const SCRAP_LIST_LIMIT = 30;
         let scraps = [];
 
-        const MUSIC_BPM = 132;
-        const MUSIC_LOOKAHEAD = 0.12;
-        const MUSIC_TICK_MS = 25;
-        const MUSIC_STEP_TIME = 60 / (MUSIC_BPM * 4);
-        const MUSIC_STEPS = 32;
+        // ===================== SOM (sempre ligado, sem botão) =====================
+        // Dois caminhos independentes, para nunca depender de uma resposta só do navegador:
+        //  - MÚSICA: arquivo de áudio comum (som/musica.mp3), tocado pelo próprio navegador.
+        //  - EFEITOS: feitos na hora com Web Audio, que responde mais rápido. Se ele ainda não estiver
+        //    liberado (ou não existir), o mesmo efeito toca pelo arquivo em som/.
+        const VOLUME_MUSICA = 0.6;
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* só existe no iPhone */ }
 
-        const MUSIC_NOTES = {
-            E2: 82.41, F2: 87.31, G2: 98.00, A2: 110.00, B2: 123.47,
-            C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00,
-            A3: 220.00, B3: 246.94, C4: 261.63, D4: 293.66, E4: 329.63,
-            F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25
-        };
+        const musica = new Audio('som/musica.mp3');
+        musica.loop = true; musica.preload = 'auto'; musica.volume = VOLUME_MUSICA;
+        let erroMusica = '';
+        let jaTocou = false;       // a pessoa já tocou na tela pelo menos uma vez
+        function tocarMusica() {
+            if (!musica.paused || document.hidden) return;
+            const p = musica.play();
+            if (p) p.then(() => { erroMusica = ''; }).catch(e => { erroMusica = e.name; });
+        }
 
-        const MUSIC_MELODY = [
-            'E4', null, 'G4', 'A4', null, 'G4', 'E4', null,
-            'C4', null, 'E4', 'G4', 'A4', 'B4', 'A4', 'G4',
-            'E4', null, 'G4', 'A4', 'C5', 'A4', 'G4', 'E4',
-            'D4', null, 'E4', 'G4', 'A4', null, 'G4', 'E4'
-        ].map(note => (note ? MUSIC_NOTES[note] : null));
-
-        const MUSIC_ARP = [
-            ['A3', 'C4', 'E4', 'A4'], ['F3', 'A3', 'C4', 'F4'],
-            ['C3', 'E3', 'G3', 'C4'], ['G3', 'B3', 'D4', 'G4'],
-            ['A3', 'C4', 'E4', 'A4'], ['F3', 'A3', 'C4', 'F4'],
-            ['E3', 'G3', 'B3', 'E4'], ['G3', 'B3', 'D4', 'G4']
-        ].map(chord => chord.map(note => MUSIC_NOTES[note]));
-
-        const MUSIC_BASS = [
-            'A2', 'A2', 'A2', 'A2', 'F2', 'F2', 'F2', 'F2',
-            'C3', 'C3', 'C3', 'C3', 'G2', 'G2', 'G2', 'G2',
-            'A2', 'A2', 'A2', 'A2', 'F2', 'F2', 'F2', 'F2',
-            'E2', 'E2', 'E2', 'E2', 'G2', 'G2', 'G2', 'G2'
-        ].map(note => MUSIC_NOTES[note]);
-
-        const musicEngine = {
-            ctx: null,
-            master: null,
-            musicBus: null,
-            sfxBus: null,
-            playing: false,
-            step: 0,
-            nextStepTime: 0,
-            timerId: null
-        };
-
-        let musicMuted = false;
-
+        const musicEngine = { ctx: null, master: null, sfxBus: null };
         function initMusicEngine() {
-            if (musicEngine.ctx) {
-                if (musicEngine.ctx.state === 'suspended') {
-                    musicEngine.ctx.resume();
+            try {
+                if (!musicEngine.ctx || musicEngine.ctx.state === 'closed') {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return;
+                    const audioCtx = new AC();
+                    // compressor no fim: mais alto no alto-falante do celular, sem estourar
+                    const comp = audioCtx.createDynamicsCompressor();
+                    comp.threshold.value = -18; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.15;
+                    const master = audioCtx.createGain();
+                    master.gain.value = 1.8;
+                    master.connect(comp); comp.connect(audioCtx.destination);
+                    const sfxBus = audioCtx.createGain();
+                    sfxBus.connect(master);
+                    Object.assign(musicEngine, { ctx: audioCtx, master, sfxBus });
                 }
-                return;
-            }
-
-            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const master = audioCtx.createGain();
-            master.gain.value = 0.63;
-            master.connect(audioCtx.destination);
-
-            const musicBus = audioCtx.createGain();
-            musicBus.gain.value = 1;
-            musicBus.connect(master);
-
-            const sfxBus = audioCtx.createGain();
-            sfxBus.gain.value = 1;
-            sfxBus.connect(master);
-
-            musicEngine.ctx = audioCtx;
-            musicEngine.master = master;
-            musicEngine.musicBus = musicBus;
-            musicEngine.sfxBus = sfxBus;
+                if (musicEngine.ctx.state !== 'running') { const p = musicEngine.ctx.resume(); if (p) p.catch(() => {}); }
+            } catch (e) { musicEngine.ctx = null; console.warn('Web Audio indisponível, usando os arquivos.', e); }
         }
 
-        function playChipTone(freq, time, duration, type, volume) {
-            if (!freq || !musicEngine.ctx) return;
-
-            const osc = musicEngine.ctx.createOscillator();
-            const gain = musicEngine.ctx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, time);
-            gain.gain.setValueAtTime(0.0001, time);
-            gain.gain.exponentialRampToValueAtTime(volume, time + 0.01);
-            gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-            osc.connect(gain);
-            gain.connect(musicEngine.musicBus);
-            osc.start(time);
-            osc.stop(time + duration + 0.05);
-        }
-
-        function playChipKick(time) {
-            if (!musicEngine.ctx) return;
-
-            const sampleRate = musicEngine.ctx.sampleRate;
-            const length = Math.floor(sampleRate * 0.12);
-            const buffer = musicEngine.ctx.createBuffer(1, length, sampleRate);
-            const data = buffer.getChannelData(0);
-
-            for (let i = 0; i < length; i++) {
-                const t = i / length;
-                data[i] = (Math.random() * 2 - 1) * (1 - t) * (1 - t);
-            }
-
-            const source = musicEngine.ctx.createBufferSource();
-            const filter = musicEngine.ctx.createBiquadFilter();
-            const gain = musicEngine.ctx.createGain();
-            source.buffer = buffer;
-            filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(180, time);
-            gain.gain.setValueAtTime(0.45, time);
-            gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.12);
-            source.connect(filter);
-            filter.connect(gain);
-            gain.connect(musicEngine.musicBus);
-            source.start(time);
-        }
-
-        function playChipSnare(time) {
-            if (!musicEngine.ctx) return;
-
-            const sampleRate = musicEngine.ctx.sampleRate;
-            const length = Math.floor(sampleRate * 0.08);
-            const buffer = musicEngine.ctx.createBuffer(1, length, sampleRate);
-            const data = buffer.getChannelData(0);
-
-            for (let i = 0; i < length; i++) {
-                const t = i / length;
-                data[i] = (Math.random() * 2 - 1) * (1 - t);
-            }
-
-            const source = musicEngine.ctx.createBufferSource();
-            const gain = musicEngine.ctx.createGain();
-            source.buffer = buffer;
-            gain.gain.setValueAtTime(0.16, time);
-            gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.08);
-            source.connect(gain);
-            gain.connect(musicEngine.musicBus);
-            source.start(time);
-        }
-
-        function playJumpPoing() {
+        const arquivos = {};
+        for (const nome of ['pulo', 'plim', 'tecla', 'miado', 'batida']) { const a = new Audio('som/' + nome + '.mp3'); a.preload = 'auto'; arquivos[nome] = a; }
+        let ultimoEfeito = '-';
+        function efeito(nome, sintetizar) {
+            if (!jaTocou || document.hidden) return;
             initMusicEngine();
-            if (!musicEngine.ctx) return;
+            if (musicEngine.ctx && musicEngine.ctx.state === 'running') {
+                try { sintetizar(); ultimoEfeito = nome + ' (direto)'; return; } catch (e) { /* cai para o arquivo */ }
+            }
+            const a = arquivos[nome];
+            ultimoEfeito = nome + ' (arquivo)';
+            try { a.currentTime = 0; } catch (e) { /* ainda carregando */ }
+            const p = a.play(); if (p) p.catch(e => { ultimoEfeito = nome + ' falhou: ' + e.name; });
+        }
+        const playJumpPoing = () => efeito('pulo', sintetizarPulo);
+        const playButtonPlim = () => efeito('plim', sintetizarPlim);
+        const playTypeTap = () => efeito('tecla', sintetizarTecla);
+        const playStartCatMeowPurr = () => efeito('miado', sintetizarMiado);
+        const playCrashTrash = () => efeito('batida', sintetizarBatida);
 
+        function sintetizarPulo() {
             const ctx = musicEngine.ctx;
             const time = ctx.currentTime;
             const osc = ctx.createOscillator();
@@ -1172,10 +1031,7 @@
             osc.stop(time + 0.24);
         }
 
-        function playButtonPlim() {
-            initMusicEngine();
-            if (!musicEngine.ctx) return;
-
+        function sintetizarPlim() {
             const ctx = musicEngine.ctx;
             const time = ctx.currentTime;
             const osc = ctx.createOscillator();
@@ -1195,10 +1051,7 @@
             osc.stop(time + 0.16);
         }
 
-        function playTypeTap() {
-            initMusicEngine();
-            if (!musicEngine.ctx) return;
-
+        function sintetizarTecla() {
             const ctx = musicEngine.ctx;
             const time = ctx.currentTime;
             const osc = ctx.createOscillator();
@@ -1218,10 +1071,7 @@
             osc.stop(time + 0.04);
         }
 
-        function playStartCatMeowPurr() {
-            initMusicEngine();
-            if (!musicEngine.ctx) return;
-
+        function sintetizarMiado() {
             const ctx = musicEngine.ctx;
             const time = ctx.currentTime;
 
@@ -1275,10 +1125,7 @@
             purrLfo.stop(purrStart + 1.15);
         }
 
-        function playCrashTrash() {
-            initMusicEngine();
-            if (!musicEngine.ctx) return;
-
+        function sintetizarBatida() {
             const ctx = musicEngine.ctx;
             const time = ctx.currentTime;
             const sampleRate = ctx.sampleRate;
@@ -1332,103 +1179,41 @@
             crunch.stop(time + 0.2);
         }
 
-        function scheduleMusicStep(step, time) {
-            const melody = MUSIC_MELODY[step];
-            const bass = MUSIC_BASS[step];
-            const arp = MUSIC_ARP[Math.floor(step / 4)][step % 4];
-
-            if (melody) {
-                playChipTone(melody, time, MUSIC_STEP_TIME * 0.9, 'square', 0.09);
-            }
-
-            if (step % 2 === 0) {
-                playChipTone(arp, time, MUSIC_STEP_TIME * 0.75, 'square', 0.045);
-            }
-
-            if (step % 4 === 0) {
-                playChipTone(bass, time, MUSIC_STEP_TIME * 3.6, 'triangle', 0.14);
-            }
-
-            if (step % 8 === 0) {
-                playChipKick(time);
-            } else if (step % 8 === 4) {
-                playChipSnare(time);
-            }
-        }
-
-        function musicSchedulerTick() {
-            if (!musicEngine.playing || !musicEngine.ctx) return;
-
-            while (musicEngine.nextStepTime < musicEngine.ctx.currentTime + MUSIC_LOOKAHEAD) {
-                scheduleMusicStep(musicEngine.step, musicEngine.nextStepTime);
-                musicEngine.nextStepTime += MUSIC_STEP_TIME;
-                musicEngine.step = (musicEngine.step + 1) % MUSIC_STEPS;
-            }
-        }
-
-        let musicStarted = false;
-        let startScreenSoundPlayed = false;
-
-        function tryPlayStartScreenSound() {
-            if (startScreenSoundPlayed) return;
+        // O navegador só libera áudio em toque, clique ou tecla. Estes ouvintes ficam para sempre:
+        // se o aparelho interromper o som (ligação, bloqueio, outro app), o próximo toque traz de volta.
+        function ligarSom() {
+            const primeira = !jaTocou;
+            jaTocou = true;
+            tocarMusica();
             initMusicEngine();
-            if (!musicEngine.ctx || musicEngine.ctx.state === 'suspended') return;
-            startScreenSoundPlayed = true;
-            playStartCatMeowPurr();
-        }
-
-        function stopMusic() {
-            musicEngine.playing = false;
-            if (musicEngine.timerId !== null) {
-                window.clearInterval(musicEngine.timerId);
-                musicEngine.timerId = null;
+            const c = musicEngine.ctx;
+            if (c && c.state !== 'running') {
+                try { // som mudo no mesmo toque: destrava o áudio no iPhone
+                    const mudo = c.createBufferSource(); mudo.buffer = c.createBuffer(1, 1, 22050); mudo.connect(c.destination); mudo.start(0);
+                } catch (e) { /* sem problema */ }
+                // emperrou mesmo depois do toque: joga fora, e o próximo toque cria um novo
+                setTimeout(() => { if (musicEngine.ctx !== c || document.hidden || c.state === 'running') return; c.close().catch(() => {}); musicEngine.ctx = null; }, 1500);
             }
+            if (primeira && gameState === 'START') playStartCatMeowPurr();
         }
+        ['touchend', 'pointerup', 'click', 'keydown'].forEach(g => window.addEventListener(g, ligarSom, { capture: true, passive: true }));
 
-        function updateMusicToggleUI() {
-            musicToggleBtn.classList.toggle('muted', musicMuted);
-            musicToggleBtn.setAttribute('aria-label', musicMuted ? 'Ativar música' : 'Desativar música');
-            musicToggleBtn.setAttribute('aria-pressed', String(!musicMuted));
+        // Trocou de aba ou bloqueou o celular: música e partida pausam. Na volta, a música volta sozinha.
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { pauseGame(); musica.pause(); }
+            else if (jaTocou) tocarMusica();
+        });
+
+        // Diagnóstico: abra o jogo com ?som no endereço para ver na tela o que o aparelho responde
+        if (new URLSearchParams(location.search).has('som')) {
+            const painel = document.createElement('div');
+            painel.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:999;padding:8px 12px;background:#000;color:#fff;font:20px/1.3 "Jersey 10",monospace;pointer-events:none';
+            document.body.append(painel);
+            setInterval(() => {
+                painel.innerText = 'música: ' + (musica.error ? 'erro ' + musica.error.code : musica.paused ? 'parada' : 'tocando ' + musica.currentTime.toFixed(1) + 's') + (erroMusica ? ' (' + erroMusica + ')' : '')
+                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 a';
+            }, 300);
         }
-
-        function toggleMusic() {
-            initMusicEngine();
-            if (musicEngine.ctx?.state === 'suspended') {
-                musicEngine.ctx.resume();
-            }
-
-            musicMuted = !musicMuted;
-
-            if (musicMuted) {
-                stopMusic();
-            } else if (musicStarted) {
-                startMusic();
-            }
-
-            updateMusicToggleUI();
-        }
-
-        function tryStartMusicOnInteraction() {
-            initMusicEngine();
-            if (!startScreenSoundPlayed) {
-                startScreenSoundPlayed = true;
-                playStartCatMeowPurr();
-            }
-            if (musicStarted || musicMuted) return;
-            musicStarted = true;
-            startMusic();
-        }
-
-        function startMusic() {
-            initMusicEngine();
-            if (musicEngine.playing || musicMuted) return;
-
-            musicEngine.playing = true;
-            musicEngine.nextStepTime = musicEngine.ctx.currentTime + 0.05;
-            musicEngine.timerId = window.setInterval(musicSchedulerTick, MUSIC_TICK_MS);
-        }
-
-        gameContainer.addEventListener('pointerdown', tryStartMusicOnInteraction, { once: true });
 
         const PALETTE = [
             null,
@@ -1450,12 +1235,7 @@
         const CANVAS_HEIGHT = 1067;
         const GROUND_Y = 800;
         const CAT_SCALE = 4;
-        const SKY_COLOR = CITY_LIGHT;
-        const SCENE_FAR = '#E9E3D9';
         const GROUND_COLOR = '#FDF8F0';
-        const GROUND_LINE = CITY_DARK;
-        const GROUND_ACCENT = CITY_DARK;
-        const GROUND_PATTERN = 30;
         const LEADERBOARD_KEY = 'robotRunnerLeaderboard';
         const START_CAT_SCALE = 5;
 
@@ -1687,8 +1467,6 @@
         const MAX_DELTA_MS = 32;
         const TARGET_FRAME_MS = 1000 / 60;
         let playerName = '';
-        let staticBackgroundCanvas = null;
-        let groundOffset = 0;
 
         const robot = {
             x: 50,
@@ -1736,184 +1514,364 @@
         }
 
         // ===================== CENÁRIO =====================
-        // Dois temas que se alternam devagar: manhã pastel e céu azul.
-        // Cada tema tem céu (parado), prédios de longe e prédios de perto (com parallax).
-        const TEMA_DURACAO_MS = 40000;     // quanto tempo cada céu fica
-        const TEMA_TRANSICAO_MS = 6000;    // quanto dura o degradê de um pro outro
-        const LARGURA_CAMADA = 1200;
-        const TEMAS = {
-            pastel: {
-                ceu: ['#f5fbff', '#fdf4f7', '#fde7ef', '#fbdce8'],
-                sol: '#ffe9a8', solX: 450, solY: 220, solR: 70,
-                nuvem: '#f5fbff', nuvemSombra: '#efe8f0',
-                longe: '#f3d9e4', perto: '#ecc5d6', janela: '#ffffff', arvores: false
-            },
-            azul: {
-                ceu: ['#bfe4ff', '#d4edff', '#e8f6ff', '#f5fbff'],
-                sol: '#fff4b8', solX: 120, solY: 160, solR: 56,
-                nuvem: '#f5fbff', nuvemSombra: '#d8ecf8',
-                longe: '#cfe3f2', perto: '#b9d3e8', janela: '#f5fbff', arvores: true
-            }
+        // Uma cidade só, desenhada duas vezes com a mesma geometria: dia cinza de sol vermelho e noite de chuva.
+        // O clima muda conforme o gato anda. Cada camada anda numa velocidade (parallax).
+        // Tudo é desenhado pequeno (300 x 534) e ampliado 2x, para o pixel ficar do mesmo tamanho.
+        // Regra de ouro: a faixa onde o gato corre e a pomba voa (y 320 a 398) fica sempre clara e calma.
+        const CLIMA = { dia: 17, anoitecer: 10, noite: 20, amanhecer: 10 };   // segundos de cada fase
+        const CL = 300, CA = 534, CHAO = GROUND_Y / 2;
+        const DIA = {
+            noite: false, ceu: ['#7f8185', '#a3a3a4', '#c9c5bf', '#d8d2c8'],
+            nuvem: '#b9b4ae', longe: '#8b8b8d', medio: '#55565b', perto: '#2b2c31', objeto: '#26272c', objeto2: '#3a3b41', nevoa: '#d9d3ca',
+            jLonge: ['#9b9b9c'], jMedio: ['#7f8287', '#7f8287', '#a58f94'], jPerto: ['#7d8bb0', '#b08a96', '#7fa58c', '#c9b28a', '#55575e', '#55575e'],
+            vidro: '#8d9097', aceso: '#f3e2c4', destaque: '#b0141f', destaque2: '#e2424b', destaque3: '#7c0c14', claro: '#e9e3d9', folha: '#3d423f', folha2: '#4d534f',
+            chao: ['#33373b', '#15171a'], sombra: '#121417', risco: ['#565d62', '#474d52', '#6d757a'], meioFio: '#8f8d8a', agua: '#c6c6c3', agua2: '#aeb0b0'
         };
-        let cenario = null;
-        let bgScroll = 0;
-        const nuvens = [
-            { x: 40, y: 150, u: 10 }, { x: 300, y: 300, u: 8 }, { x: 120, y: 430, u: 7 },
-            { x: 460, y: 110, u: 9 }, { x: 520, y: 480, u: 7 }
-        ];
-        const inicioCenario = performance.now();
+        const NOITE = {
+            noite: true, ceu: ['#18232c', '#2a3d49', '#4d6873', '#7f989d'],
+            nuvem: '#1f2d37', longe: '#4b646f', medio: '#2f434e', perto: '#17232b', objeto: '#132028', objeto2: '#20323c', nevoa: '#b7c8c8',
+            jLonge: ['#5f7a84', '#5f7a84', '#d9a95a'], jMedio: ['#3f5661', '#3f5661', '#ffc65c'], jPerto: ['#24343e', '#24343e', '#ffc65c', '#ff8e5c', '#24343e', '#ffc65c'],
+            vidro: '#ffc65c', aceso: '#ffe7ae', destaque: '#a8232e', destaque2: '#ff6a5e', destaque3: '#5e0f18', claro: '#ffe7ae', folha: '#1b3036', folha2: '#28434a',
+            chao: ['#2c3d47', '#111b22'], sombra: '#16222a', risco: ['#4d6571', '#3d535f', '#6d8791'], meioFio: '#6d8389', agua: '#9fb5b8', agua2: '#86a0a5'
+        };
+        // letrinhas 3x5 para as placas (não dependem de fonte carregada)
+        const GLIFOS = {
+            A: [2, 5, 7, 5, 5], B: [6, 5, 6, 5, 6], C: [3, 4, 4, 4, 3], D: [6, 5, 5, 5, 6], E: [7, 4, 6, 4, 7], H: [5, 5, 7, 5, 5], I: [7, 2, 2, 2, 7],
+            M: [5, 7, 7, 5, 5], N: [6, 5, 5, 5, 5], O: [7, 5, 5, 5, 7], P: [7, 5, 7, 4, 4], R: [6, 5, 6, 5, 5], S: [3, 4, 2, 1, 6], T: [7, 2, 2, 2, 2], U: [5, 5, 5, 5, 7], ' ': [0, 0, 0, 0, 0]
+        };
 
         function sementeAleatoria(seed) {
             let s = seed;
             return () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
         }
-
-        function pintarCeu(c, t) {
-            const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-            const n = t.ceu.length - 1;
-            for (let y = 0; y < GROUND_Y; y += 4) {
-                const pos = (y / GROUND_Y) * n;
-                const i = Math.min(Math.floor(pos), n - 1);
-                const f = pos - i;
-                for (let x = 0; x < CANVAS_WIDTH; x += 4) {
-                    c.fillStyle = f * 16 > bayer[(y / 4) % 4][(x / 4) % 4] ? t.ceu[i + 1] : t.ceu[i];
-                    c.fillRect(x, y, 4, 4);
-                }
-            }
-            c.fillStyle = t.sol;
-            for (let y = -t.solR; y < t.solR; y += 6) {
-                const w = Math.floor(Math.sqrt(Math.max(0, t.solR * t.solR - y * y)) / 6) * 6;
-                c.fillRect(t.solX - w, t.solY + y, w * 2, 6);
-            }
+        function misturaCor(a, b, t) {
+            const n = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), x = n(a), y = n(b);
+            return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
         }
 
-        function pintarPredios(c, base, cor, altMin, altMax, seed, janela, arvores) {
-            const rnd = sementeAleatoria(seed);
+        // caneta de pixel: só retângulos inteiros, para nada sair borrado
+        function caneta(w, h = CHAO) {
+            const c = document.createElement('canvas'); c.width = w; c.height = h;
+            const g = c.getContext('2d');
+            const r = (x, y, a, b, cor) => { if (a > 0 && b > 0) { g.fillStyle = cor; g.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b)); } };
+            const linha = (x0, y0, x1, y1, cor, e = 1) => {
+                const n = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
+                for (let i = 0; i <= n; i++) r(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, e, e, cor);
+            };
+            const disco = (x, y, raio, cor) => { for (let k = -raio; k < raio; k += 2) { const l = Math.floor(Math.sqrt(raio * raio - (k + 1) * (k + 1)) / 2) * 2; r(x - l, y + k, l * 2, 2, cor); } };
+            const texto = (x, y, t, cor, e = 1) => { for (const l of t) { (GLIFOS[l] || GLIFOS[' ']).forEach((v, j) => { for (let i = 0; i < 3; i++) if (v & (4 >> i)) r(x + i * e, y + j * e, e, e, cor); }); x += 4 * e; } };
+            // cabo pendurado entre dois pontos
+            const cabo = (x0, y0, x1, y1, queda, cor) => { const n = Math.abs(x1 - x0); for (let i = 0; i <= n; i++) { const t = i / n; r(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + queda * 4 * t * (1 - t), 1, 1, cor); } };
+            // névoa por cima só do que já foi desenhado: clareia os objetos perto do chão
+            const nevoa = (y0, y1, cor, max) => {
+                g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = cor;
+                const n = 11;
+                for (let k = 0; k < n; k++) { const a = Math.round(y0 + (y1 - y0) * k / n), b = Math.round(y0 + (y1 - y0) * (k + 1) / n); g.globalAlpha = max * Math.pow((k + 1) / n, 0.8); g.fillRect(0, a, w, b - a); }
+                g.globalAlpha = max; g.fillRect(0, y1, w, h - y1); g.restore();
+            };
+            return { c, g, w, h, r, linha, disco, texto, cabo, nevoa };
+        }
+
+        function fazCeu(P) {
+            const q = caneta(CL), n = P.ceu.length - 1, F = 12;
+            for (let k = 0; k < F; k++) { const t = k / (F - 1) * n, i = Math.min(Math.floor(t), n - 1); q.r(0, Math.floor(340 * k / F), CL, 340 / F + 2, misturaCor(P.ceu[i], P.ceu[i + 1], t - i)); }
+            q.r(0, 338, CL, CHAO - 338, P.ceu[n]);
+            return q.c;
+        }
+        function fazSol() {
+            const q = caneta(320, 320);
+            for (const [r, a] of [[150, 0.10], [118, 0.14], [92, 0.2]]) { q.g.globalAlpha = a; q.disco(160, 160, r, '#efe6da'); }
+            q.g.globalAlpha = 1; q.disco(160, 160, 58, '#b0141f');
+            for (const [y, h] of [[180, 2], [190, 3], [202, 4]]) q.g.clearRect(100, y, 120, h);
+            return q.c;
+        }
+        function fazNuvem(P, seed, larg, linhas) {
+            const q = caneta(larg + 24, linhas * 4), rnd = sementeAleatoria(seed), meio = Math.floor(linhas * 0.6);
+            for (let k = 0; k < linhas; k++) { const w = Math.max(8, (larg - Math.abs(k - meio) * larg / linhas * 1.15) + (rnd() * 14 - 7)); q.r((larg + 24 - w) / 2 + rnd() * 10 - 5, k * 4, w, 4, P.nuvem); }
+            return q.c;
+        }
+
+        function fazTorres(P, W, seed, base, hMin, hMax, cor, janelas, lMin, lMax, vao) {
+            const q = caneta(W), rnd = sementeAleatoria(seed), r = q.r, escuro = misturaCor(cor, '#000000', 0.22);
             let x = 0;
-            while (x < LARGURA_CAMADA) {
-                const w = 40 + Math.floor(rnd() * 50);
-                const h = altMin + Math.floor(rnd() * (altMax - altMin));
-                const ww = Math.min(w, LARGURA_CAMADA - x);   // fecha certinho no fim pra emendar
-                c.fillStyle = cor;
-                c.fillRect(x, base - h, ww, h);
-                if (rnd() < 0.4) c.fillRect(x + Math.floor(ww / 3), base - h - 12, 8, 12);
-                if (rnd() < 0.25) c.fillRect(x + Math.floor(ww / 2), base - h - 30, 2, 30);
-                if (janela) {
-                    c.fillStyle = janela;
-                    for (let yy = base - h + 10; yy < base - 8; yy += 14) {
-                        for (let xx = x + 6; xx < x + ww - 8; xx += 12) {
-                            if (rnd() < 0.35) c.fillRect(xx, yy, 6, 7);
-                        }
-                    }
+            while (x < W) {
+                let w = lMin + Math.floor(rnd() * (lMax - lMin) / 2) * 2;
+                if (W - x - w < lMin) w = W - x;                       // fecha certinho no fim, para emendar
+                const h = Math.floor(hMin + rnd() * (hMax - hMin)), y = base - h, t = rnd(), a = rnd(), b = rnd();
+                let topo = y;
+                if (t < 0.2 && w > 24) {                              // torres gêmeas com passarelas
+                    const m = Math.floor(w / 2) - 3; r(x, y, m, CHAO - y, cor); r(x + w - m, y + 4, m, CHAO - y, cor); topo = y + 4;
+                    for (let k = y + 18; k < base - 20; k += 30) r(x + m, k, w - 2 * m, 5, cor);
+                } else if (t < 0.42) {                                // degraus com mastro
+                    r(x, y + 34, w, CHAO - y, cor); r(x + 4, y + 14, w - 8, 24, cor); r(x + w / 2 - 4, y, 8, 18, cor); r(x + w / 2 - 1, y - 16, 2, 16, cor); topo = y + 34;
+                } else if (t < 0.54) {                                // topo chanfrado
+                    for (let i = 0; i < w; i += 2) r(x + i, y + 12 - Math.floor(i / w * 12), 2, CHAO, cor);
+                } else if (t < 0.64) {                                // caixa d'água
+                    r(x, y + 10, w, CHAO - y, cor); r(x + 5, y - 4, 12, 9, cor); r(x + 6, y - 7, 10, 3, cor); r(x + 8, y - 9, 6, 2, cor); r(x + 6, y + 5, 2, 5, cor); r(x + 14, y + 5, 2, 5, cor); topo = y + 10;
+                } else {
+                    r(x, y, w, CHAO - y, cor);
+                    if (a < 0.5) r(x + 4, y - 5, 8, 5, cor);
+                    if (b < 0.45) { r(x + w - 7, y - 13, 1, 13, cor); r(x + w - 10, y - 9, 7, 1, cor); }
                 }
-                x += w + Math.floor(rnd() * 6);
-            }
-            if (arvores) {
-                for (let ax = 30; ax < LARGURA_CAMADA; ax += 110) {
-                    c.fillStyle = '#9ec3a8';
-                    c.fillRect(ax, GROUND_Y - 34, 6, 34);
-                    c.fillStyle = '#bfe0c6';
-                    c.beginPath();
-                    c.ellipse(ax + 3, GROUND_Y - 49, 21, 21, 0, 0, Math.PI * 2);
-                    c.fill();
+                r(x + w - 4, topo + 4, 4, CHAO, escuro);
+                for (let k = 0; k < w * h / 420; k++) {
+                    const jx = Math.floor((x + 3 + rnd() * Math.max(1, w - 12)) / 4) * 4 + 1, jy = Math.floor((topo + 8 + rnd() * Math.max(1, base - topo - 12)) / 6) * 6, cj = janelas[Math.floor(rnd() * janelas.length)];
+                    if (jx > x + 1 && jx + 3 < x + w - 3) r(jx, jy, 3, 3, cj);
                 }
+                x += w + (rnd() < vao && x + w < W - lMax * 2 ? 4 + Math.floor(rnd() * 10) : 0);
             }
+            return q;
         }
 
-        function montarTema(t, seed) {
-            const novo = (w) => { const c = document.createElement('canvas'); c.width = w; c.height = GROUND_Y; return c; };
-            const ceu = novo(CANVAS_WIDTH), longe = novo(LARGURA_CAMADA), perto = novo(LARGURA_CAMADA);
-            pintarCeu(ceu.getContext('2d'), t);
-            pintarPredios(longe.getContext('2d'), GROUND_Y - 20, t.longe, 160, 320, seed, null, false);
-            pintarPredios(perto.getContext('2d'), GROUND_Y - 6, t.perto, 80, 190, seed + 7, t.janela, t.arvores);
-            return { ceu, longe, perto, t };
+        // ---------- marcos da cidade no horizonte (junto da camada do meio)
+        function poeMarcos(q, P) {
+            const { r, linha, disco } = q, c = P.medio, e = misturaCor(c, '#000000', 0.22);
+            // torre de rádio treliçada
+            let x = 210; for (let y = 120; y < 330; y += 1) { const l = 2 + Math.floor((y - 120) / 14); r(x - l, y, 2, 1, c); r(x + l, y, 2, 1, c); if (y % 12 === 0) r(x - l, y, l * 2, 2, c); }
+            r(x, 92, 2, 28, c); r(x - 8, 172, 18, 5, c); r(x, 90, 2, 2, P.destaque2);
+            // relógio
+            x = 520; r(x, 176, 34, 220, c); r(x - 3, 172, 40, 5, c); for (let k = 0; k < 14; k++) r(x + 3 + k, 172 - k * 2, 28 - 2 * k, 2, c); disco(x + 17, 198, 12, e); disco(x + 17, 198, 10, P.aceso); r(x + 16, 190, 2, 9, c); r(x + 16, 197, 7, 2, c);
+            // cúpula do observatório
+            x = 760; r(x, 262, 86, 120, c); for (let k = 0; k < 36; k += 2) { const l = Math.sqrt(36 * 36 - k * k); r(x + 43 - l, 262 - k, l * 2, 2, c); } linha(x + 50, 236, x + 74, 208, c, 5); r(x + 8, 276, 70, 2, e);
         }
+
+        // ---------- trajeto: viaduto, parque, obra e ponte. Fica mais perto que os prédios.
+        const TRAJETO = 2400;
+        function fazTrajeto(P) {
+            const q = caneta(TRAJETO), { r, linha, disco, texto, cabo } = q, O = P.objeto, O2 = P.objeto2, rnd = sementeAleatoria(77);
+            const arvore = (x, h, s) => { r(x - 2, CHAO - h, 4, h, O2); disco(x, CHAO - h - 6 * s, 9 * s, P.folha); disco(x - 7 * s, CHAO - h, 7 * s, P.folha); disco(x + 7 * s, CHAO - h, 7 * s, P.folha); disco(x - 3 * s, CHAO - h - 9 * s, 4 * s, P.folha2); };
+            // 1) viaduto (0 a 760)
+            r(30, 282, 740, 3, O); r(30, 285, 740, 7, O2); r(30, 292, 740, 2, O);
+            for (let x = 70; x < 760; x += 115) { r(x, 294, 11, 106, O2); r(x - 6, 294, 23, 5, O2); }
+            for (let x = 40; x < 760; x += 46) { r(x, 262, 1, 20, O2); r(x, 262, 12, 1, O2); }
+            r(30, 262, 740, 1, O2);
+            // outdoor 1
+            const outdoor = (x, y, w, h, fundo, tras) => { r(x + 12, y + h, 4, CHAO - y, O2); r(x + w - 16, y + h, 4, CHAO - y, O2); r(x - 3, y - 3, w + 6, h + 6, O); r(x, y, w, h, fundo); for (let k = 0; k < 4; k++) { r(x + 8 + k * (w - 18) / 3, y - 10, 2, 7, O); r(x + 6 + k * (w - 18) / 3, y - 11, 6, 2, P.noite ? P.aceso : O); } };
+            const gataPlaca = (x, y, cor, olho) => { r(x, y + 4, 22, 16, cor); r(x, y, 5, 5, cor); r(x + 17, y, 5, 5, cor); r(x + 4, y + 9, 5, 5, olho); r(x + 13, y + 9, 5, 5, olho); r(x + 6, y + 10, 2, 4, cor); r(x + 15, y + 10, 2, 4, cor); r(x + 10, y + 15, 2, 1, olho); };
+            // 2) parque (880 a 1300)
+            [[892, 58, 2], [946, 40, 1.6], [1000, 66, 2.1], [1186, 60, 2], [1240, 44, 1.6], [1270, 70, 2.2]].forEach(a => arvore(...a));
+            r(1096, 372, 46, 28, O2); r(1100, 366, 38, 6, O2);                                    // estátua da gata
+            r(1110, 336, 18, 30, O); r(1108, 318, 22, 18, O); r(1108, 312, 5, 6, O); r(1125, 312, 5, 6, O); r(1128, 352, 10, 4, O); r(1136, 340, 4, 14, O);
+            r(1200, 384, 34, 3, O2); r(1200, 376, 34, 3, O2); r(1203, 384, 3, 16, O2); r(1228, 384, 3, 16, O2);  // banco
+            for (let x = 872; x < 1300; x += 12) r(x, 390, 8, 10, O2);
+            // 3) obra (1330 a 1770)
+            outdoor(1318, 246, 108, 42, P.destaque); gataPlaca(1326, 256, P.objeto, P.claro); texto(1356, 253, 'ADOTE UM', P.claro, 2); texto(1356, 270, 'HUMANO', P.claro, 2);
+            const gx = 1560; for (let y = 176; y < CHAO; y += 8) { r(gx, y, 2, 8, O); r(gx + 12, y, 2, 8, O); linha(gx, y, gx + 12, y + 8, O); }
+            r(gx - 62, 172, 178, 3, O); r(gx - 62, 180, 178, 2, O); for (let x = gx - 62; x < gx + 114; x += 8) linha(x, 180, x + 4, 172, O); linha(gx + 6, 150, gx - 58, 172, O); linha(gx + 6, 150, gx + 110, 172, O); r(gx + 5, 150, 4, 24, O);
+            r(gx - 62, 182, 18, 14, O); r(gx + 84, 182, 1, 58, O); r(gx + 74, 240, 22, 7, P.destaque); r(gx + 7, 148, 2, 2, P.destaque2); r(gx - 1, 188, 16, 12, O2); r(gx + 9, 191, 5, 5, P.vidro);
+            for (let a = 0; a < 5; a++) { r(1448, 226 + a * 34, 92, 5, O); for (let x = 1450; x < 1540; x += 22) r(x, 226 + a * 34, 4, 34, O2); }   // prédio em construção
+            for (let x = 1452; x < 1536; x += 11) r(x, 214, 2, 12, O2);
+            r(1630, 372, 70, 28, O2); [[1640, 386], [1662, 386], [1684, 386], [1651, 372], [1673, 372]].forEach(([x, y]) => { disco(x, y, 11, O); disco(x, y, 7, O2); });     // canos
+            for (let x = 1440; x < 1620; x += 24) { r(x, 378, 22, 3, O2); r(x, 386, 22, 3, O2); r(x + 2, 374, 2, 26, O2); }
+            // 4) ponte estaiada e rio (1800 a 2330)
+            r(1790, 344, 560, 56, P.agua); for (let k = 0; k < 90; k++) r(1792 + rnd() * 540, 348 + Math.floor(rnd() * 16) * 3, 6 + rnd() * 18, 1, P.agua2);
+            r(1780, 300, 580, 4, O); r(1780, 304, 580, 5, O2);
+            for (const tx of [1920, 2210]) { r(tx - 6, 178, 5, 222, O); r(tx + 6, 178, 5, 222, O); r(tx - 6, 178, 17, 5, O); r(tx - 6, 226, 17, 4, O); r(tx + 1, 170, 3, 8, O); r(tx + 1, 168, 3, 2, P.destaque2); for (let k = 1; k <= 8; k++) { linha(tx - 4, 184 + k * 4, tx - 4 - k * 16, 300, O); linha(tx + 8, 184 + k * 4, tx + 8 + k * 16, 300, O); } }
+            for (let x = 1790; x < 2350; x += 30) { r(x, 290, 1, 10, O); if (P.noite) r(x - 1, 288, 3, 2, P.aceso); }
+            const barco = (x, y) => { r(x, y, 34, 6, O2); r(x + 3, y + 6, 28, 3, O2); r(x + 8, y - 8, 14, 8, O2); r(x + 11, y - 6, 3, 3, P.vidro); r(x + 25, y - 14, 2, 14, O2); }; barco(1980, 362); barco(2120, 378);
+            for (let x = 1784; x < 2352; x += 14) { r(x, 388, 2, 12, O2); } r(1784, 387, 568, 2, O2);
+            q.nevoa(300, 346, P.nevoa, 0.74);
+            return q.c;
+        }
+        // blocos que escondem as pontas do viaduto: túnel na entrada e estação na saída
+        function fazBlocos(P) {
+            const q = caneta(TRAJETO), { r, disco, texto } = q, O = P.objeto, O2 = P.objeto2;
+            r(0, 214, 52, 186, O); r(4, 208, 44, 6, O); r(8, 236, 14, 10, P.vidro); r(28, 236, 14, 10, O2); r(8, 254, 14, 10, O2); r(28, 254, 14, 10, P.vidro);
+            r(2356, 230, 44, 170, O); r(2352, 226, 48, 5, O); r(2364, 244, 10, 8, P.vidro); r(2382, 244, 10, 8, O2); r(2364, 262, 10, 8, O2); r(2382, 262, 10, 8, P.vidro);
+            r(738, 238, 124, 162, O); r(732, 232, 136, 7, O2); for (let k = 0; k < 14; k++) r(752 + k * 3, 232 - k * 2, 96 - k * 6, 2, O2);
+            disco(800, 222, 10, O); disco(800, 222, 8, P.aceso); r(799, 216, 2, 7, O); r(799, 221, 5, 2, O);
+            r(762, 246, 76, 14, P.destaque); texto(777, 248, 'CENTRO', P.claro, 2);
+            for (let k = 0; k < 5; k++) { r(748 + k * 22, 268, 14, 18, O2); r(750 + k * 22, 270, 10, 14, P.vidro); }
+            for (let k = 0; k < 6; k++) r(746 + k * 20, 300, 6, 100, O2);
+            q.nevoa(300, 346, P.nevoa, 0.74);
+            return q.c;
+        }
+        function fazTrem(P) {
+            const q = caneta(272, 24), { r } = q, O = P.objeto;
+            for (let i = 0; i < 4; i++) {
+                const x = i * 62; r(x, 3, 60, 18, O); r(x + 1, 4, 58, 16, P.destaque); r(x + 1, 4, 58, 2, P.destaque2); r(x + 1, 16, 58, 3, P.destaque3);
+                for (let k = 0; k < 5; k++) r(x + 5 + k * 11, 7, 8, 6, (i + k) % 4 || P.noite ? P.aceso : P.destaque3);
+                r(x + 60, 7, 2, 10, O);
+            }
+            for (let k = 0; k < 14; k++) r(248 + k, 4 + Math.max(0, k - 2) * 1.2, 1, 17 - Math.max(0, k - 2) * 1.2, k > 12 ? O : P.destaque);
+            r(251, 8, 4, 5, P.aceso); if (P.noite) r(260, 17, 3, 2, '#fff3cf');
+            return q.c;
+        }
+        function fazRodas(P) {           // roda-gigante do parque: 6 quadros que giram
+            const quadros = [];
+            for (let f = 0; f < 6; f++) {
+                const q = caneta(130, 176), { r, linha } = q, cx = 65, cy = 66, R = 54, O = P.objeto;
+                for (let a = 0; a < 360; a += 1) { const t = a * Math.PI / 180; r(cx + Math.cos(t) * R, cy + Math.sin(t) * R, 2, 2, O); r(cx + Math.cos(t) * (R - 7), cy + Math.sin(t) * (R - 7), 1, 1, O); }
+                for (let k = 0; k < 10; k++) { const t = (k * 36 + f * 6) * Math.PI / 180, x = cx + Math.cos(t) * R, y = cy + Math.sin(t) * R; linha(cx, cy, x, y, P.objeto2); r(x - 4, y, 9, 3, O); r(x - 3, y + 3, 7, 6, k % 2 ? P.destaque : P.objeto2); if (P.noite) r(x - 2, y + 4, 5, 2, P.aceso); }
+                linha(cx, cy, cx - 28, 176, O, 3); linha(cx, cy, cx + 28, 176, O, 3); r(cx - 3, cy - 3, 7, 7, O);
+                q.nevoa(116, 162, P.nevoa, 0.74);
+                quadros.push(q.c);
+            }
+            return quadros;
+        }
+
+        // ---------- calçada: postes, fios, ponto de ônibus... O que está mais perto, atrás do gato
+        const CALCADA = 1500;
+        function fazCalcada(P) {
+            const q = caneta(CALCADA), { r, linha, disco, texto, cabo, g } = q, O = P.objeto, O2 = P.objeto2;
+            for (let x = 40; x < CALCADA; x += 250) {                   // postes de fio
+                r(x, 206, 3, 194, O2); r(x - 12, 214, 27, 2, O2); r(x - 9, 222, 21, 2, O2); r(x + 4, 232, 8, 12, O2);
+                for (const [o, y] of [[-10, 213], [12, 213], [0, 221]]) cabo(x + o, y, x + o + 250, y, 13, O2);
+                if (x === 40) for (const [o, y] of [[-10, 213], [12, 213], [0, 221]]) cabo(x + o - 250, y, x + o, y, 13, O2);
+            }
+            // ponto de ônibus
+            r(330, 322, 78, 5, O2); r(334, 327, 3, 73, O2); r(400, 327, 3, 73, O2); r(342, 332, 50, 38, P.noite ? '#8fa3a6' : '#8e8c89'); r(346, 336, 18, 28, P.destaque); r(338, 380, 58, 4, O2);
+            // semáforo
+            r(612, 300, 3, 100, O2); r(606, 270, 15, 34, O); r(611, 274, 5, 5, P.destaque2); r(611, 284, 5, 5, O2); r(611, 294, 5, 5, O2);
+            // banca de jornal
+            r(700, 344, 62, 56, O2); r(694, 336, 74, 8, P.destaque); r(706, 352, 50, 20, P.vidro); for (let k = 0; k < 4; k++) r(708 + k * 12, 354, 9, 13, O2); texto(714, 338, 'BANCA', P.claro, 1);
+            // cabine telefônica e caixa de correio
+            r(868, 336, 28, 64, P.destaque); r(866, 332, 32, 5, P.destaque); r(872, 342, 20, 34, P.vidro); r(881, 342, 2, 34, P.destaque); r(872, 358, 20, 2, P.destaque);
+            r(936, 374, 16, 26, O2); r(938, 370, 12, 4, O2); r(940, 378, 8, 2, O);
+            // floreiras, lixeira e hidrante
+            for (const x of [170, 1120, 1390]) { r(x, 388, 40, 12, O2); disco(x + 8, 384, 7, P.folha); disco(x + 20, 382, 8, P.folha); disco(x + 32, 384, 7, P.folha); }
+            r(500, 380, 14, 20, O2); r(498, 377, 18, 3, O2);
+            // placa de rua
+            r(1210, 308, 3, 92, O2); r(1192, 308, 40, 12, O); texto(1196, 311, 'RUA MIAU', P.claro, 1);
+            // bicicletário
+            for (const x of [1300, 1326]) { for (let a = 0; a < 360; a += 6) { const t = a * Math.PI / 180; r(x + Math.cos(t) * 8, 391 + Math.sin(t) * 8, 1, 1, O2); r(x + 22 + Math.cos(t) * 8, 391 + Math.sin(t) * 8, 1, 1, O2); } linha(x, 391, x + 8, 378, O2); linha(x + 8, 378, x + 18, 378, O2); linha(x + 18, 376, x + 22, 391, O2); linha(x + 8, 380, x + 12, 391, O2); }
+            q.nevoa(300, 346, P.nevoa, 0.7);
+            // postes de luz: à noite acendem
+            for (const x of POSTES) {
+                r(x, 256, 3, 144, misturaCor(O2, P.nevoa, 0.6)); r(x, 256, 3, 50, O); r(x, 254, 30, 3, O); r(x + 20, 257, 14, 4, O); r(x + 22, 261, 10, 2, P.noite ? '#fff3cf' : P.vidro);
+                if (P.noite) { g.globalAlpha = 0.42; for (let y = 263; y < CHAO; y++) { const l = 5 + (y - 263) * 0.3; r(x + 27 - l, y, l * 2, 1, '#ffe7ae'); } g.globalAlpha = 1; }
+            }
+            return q.c;
+        }
+        const POSTES = [100, 350, 560, 810, 1050, 1290];
+
+        const RUA = 480;
+        function fazChao(P) {
+            const q = caneta(RUA, CA - CHAO), { r } = q, rnd = sementeAleatoria(31), h = CA - CHAO;
+            for (let k = 0; k < 6; k++) r(0, k * 22 + 2, RUA, 24, misturaCor(P.chao[0], P.chao[1], k / 5));
+            for (let k = 0; k < 12; k++) { const w = 12 + Math.floor(rnd() * 10); for (let y = 4; y < h; y += 2) { const x = k * 40 - Math.floor(y * 0.42), l = w + y * 0.06; q.g.globalAlpha = 0.75; for (const d of [-RUA, 0, RUA]) r(x + d, y, l, 2, P.sombra); } }
+            q.g.globalAlpha = 1;
+            for (let k = 0; k < 62; k++) { const l = 6 + Math.floor(rnd() * 30), x = Math.floor(rnd() * RUA), y = 8 + Math.floor(rnd() * 40) * 3, c = P.risco[Math.floor(rnd() * 3)]; r(x, y, l, 1, c); if (x + l > RUA) r(x - RUA, y, l, 1, c); }
+            for (let x = 0; x < RUA; x += 80) r(x, 66, 38, 3, P.risco[1]);
+            r(0, 0, RUA, 2, '#101316'); r(0, 2, RUA, 1, P.meioFio);
+            return q.c;
+        }
+        function fazCarro(P, tipo) {
+            const q = caneta(tipo === 'onibus' ? 122 : 74, 46), { r, disco } = q, cor = tipo === 'taxi' ? P.destaque : P.noite ? '#22343e' : '#4a4d53', b = '#0c0f12', w = tipo === 'onibus' ? 112 : 64;
+            if (tipo === 'onibus') { r(4, 2, w, 34, b); r(5, 3, w - 2, 32, cor); r(5, 25, w - 2, 3, P.destaque); for (let k = 0; k < 7; k++) r(10 + k * 15, 8, 12, 11, P.noite ? P.aceso : '#8d9097'); disco(26, 36, 8, b); disco(94, 36, 8, b); disco(26, 36, 4, '#5a6066'); disco(94, 36, 4, '#5a6066'); }
+            else { r(16, 8, 36, 14, b); r(18, 10, 32, 12, cor); r(20, 12, 13, 9, P.noite ? '#6d8791' : '#a3a7ab'); r(36, 12, 12, 9, P.noite ? '#6d8791' : '#a3a7ab'); r(4, 20, w, 16, b); r(5, 21, w - 2, 14, cor); r(5, 30, w - 2, 2, b); if (tipo === 'taxi') { r(28, 4, 14, 5, P.aceso); } disco(18, 36, 7, b); disco(54, 36, 7, b); disco(18, 36, 3, '#5a6066'); disco(54, 36, 3, '#5a6066'); }
+            r(4, 24, 3, 4, '#fff3cf'); r(w, 24, 3, 4, '#ff4a3d');
+            return q.c;
+        }
+        function fazDirigivel(P) {
+            const q = caneta(96, 44), { r } = q, c = P.noite ? '#33505c' : '#6b6c71', e = misturaCor(c, '#000000', 0.25);
+            for (let k = -14; k < 14; k += 2) { const l = Math.floor(Math.sqrt(1 - (k / 15) * (k / 15)) * 42 / 2) * 2; r(46 - l, 18 + k, l * 2, 2, k > 4 ? e : c); }
+            r(82, 4, 10, 8, e); r(82, 24, 10, 8, e); r(80, 15, 14, 6, e); r(34, 33, 24, 6, e); for (let k = 0; k < 4; k++) r(37 + k * 5, 35, 3, 2, P.aceso);
+            q.texto(17, 13, 'PRISMO', P.claro, 2);
+            return q.c;
+        }
+        function fazChuva(seed, n, tam, cor) {
+            const q = caneta(CL, 420), rnd = sementeAleatoria(seed);
+            for (let k = 0; k < n; k++) { const x = Math.floor(rnd() * CL), y = Math.floor(rnd() * 420), t = tam + Math.floor(rnd() * 6); q.g.globalAlpha = 0.25 + rnd() * 0.25; for (let i = 0; i < t; i++) q.r((x - Math.floor(i / 4) + CL) % CL, (y + i) % 420, 1, 1, cor); }
+            return q.c;
+        }
+
+        let cenario = null;
+        let bgScroll = 0;
+        let climaTempo = 0;        // em segundos de jogo: pausou, o clima também para
+        const NUVENS = [{ x: 20, y: 26, s: 3, w: 118, l: 9 }, { x: 230, y: 62, s: 8, w: 92, l: 7 }, { x: 330, y: 12, s: 15, w: 150, l: 10 }, { x: 130, y: 104, s: 21, w: 76, l: 6 }, { x: 420, y: 90, s: 27, w: 128, l: 8 }];
 
         function montarCenario() {
-            cenario = { pastel: montarTema(TEMAS.pastel, 2), azul: montarTema(TEMAS.azul, 21) };
+            const lado = (P) => {
+                const medio = fazTorres(P, 900, 52, 350, 90, 180, P.medio, P.jMedio, 20, 40, 0.15);
+                poeMarcos(medio, P);
+                return {
+                    P, ceu: fazCeu(P), nuvens: NUVENS.map(n => fazNuvem(P, n.s, n.w, n.l)),
+                    longe: fazTorres(P, 700, 41, 330, 80, 165, P.longe, P.jLonge, 14, 30, 0.1).c, medio: medio.c,
+                    perto: fazTorres(P, 1100, 64, 376, 40, 116, P.perto, P.jPerto, 28, 56, 0.3).c,
+                    nevoa: (() => { const q = caneta(CL); q.r(0, 0, CL, CHAO, P.nevoa); const s = caneta(CL), n = 11; for (let k = 0; k < n; k++) { const a = Math.round(298 + 48 * k / n), b = Math.round(298 + 48 * (k + 1) / n); s.g.globalAlpha = 0.96 * Math.pow((k + 1) / n, 0.8); s.g.drawImage(q.c, 0, a, CL, b - a, 0, a, CL, b - a); } s.g.globalAlpha = 0.96; s.g.drawImage(q.c, 0, 346, CL, CHAO - 346, 0, 346, CL, CHAO - 346); return s.c; })(),
+                    trajeto: fazTrajeto(P), blocos: fazBlocos(P), trem: fazTrem(P), rodas: fazRodas(P), calcada: fazCalcada(P), chao: fazChao(P),
+                    carros: { carro: fazCarro(P, 'carro'), taxi: fazCarro(P, 'taxi'), onibus: fazCarro(P, 'onibus') }, dirigivel: fazDirigivel(P)
+                };
+            };
+            const tela = document.createElement('canvas'); tela.width = CL; tela.height = CA;
+            cenario = { dia: lado(DIA), noite: lado(NOITE), sol: fazSol(), chuva: [fazChuva(5, 95, 6, '#dcebea'), fazChuva(9, 55, 11, '#eef7f6')], tela, g: tela.getContext('2d') };
         }
 
-        // 0 = manhã pastel, 1 = céu azul (com degradê suave entre os dois)
-        function misturaDoCeu() {
-            const ciclo = 2 * (TEMA_DURACAO_MS + TEMA_TRANSICAO_MS);
-            const t = (performance.now() - inicioCenario) % ciclo;
-            const A = TEMA_DURACAO_MS, B = A + TEMA_TRANSICAO_MS, C = B + TEMA_DURACAO_MS;
+        // 0 = dia, 1 = noite de chuva
+        function faseDoClima() {
+            const { dia, anoitecer, noite, amanhecer } = CLIMA, t = climaTempo % (dia + anoitecer + noite + amanhecer);
             let k;
-            if (t < A) k = 0;
-            else if (t < B) k = (t - A) / TEMA_TRANSICAO_MS;
-            else if (t < C) k = 1;
-            else k = 1 - (t - C) / TEMA_TRANSICAO_MS;
+            if (t < dia) k = 0;
+            else if (t < dia + anoitecer) k = (t - dia) / anoitecer;
+            else if (t < dia + anoitecer + noite) k = 1;
+            else k = 1 - (t - dia - anoitecer - noite) / amanhecer;
             return k * k * (3 - 2 * k);
         }
-
-        function camada(img, fator) {
-            const off = Math.floor((bgScroll * fator) % LARGURA_CAMADA);
-            ctx.drawImage(img, -off, 0);
-            ctx.drawImage(img, LARGURA_CAMADA - off, 0);
-        }
-
-        function pintarNuvens(t) {
-            for (const n of nuvens) {
-                const x = ((n.x - bgScroll * 0.04 - (performance.now() - inicioCenario) * 0.004) % (CANVAS_WIDTH + 120) + CANVAS_WIDTH + 120) % (CANVAS_WIDTH + 120) - 120;
-                for (const [bx, by, bw] of [[0, 1, 3], [1, 0, 4], [1, 1, 6], [2, 1, 4], [0, 2, 2], [4, 2, 2]]) {
-                    ctx.fillStyle = t.nuvem;
-                    ctx.fillRect(Math.round(x + bx * n.u), n.y + by * n.u, bw * n.u, n.u);
-                    ctx.fillStyle = t.nuvemSombra;
-                    ctx.fillRect(Math.round(x + bx * n.u), n.y + (by + 1) * n.u - 3, bw * n.u, 3);
-                }
-            }
-        }
-
-        function pintarTema(tema, alpha) {
-            ctx.globalAlpha = alpha;
-            ctx.drawImage(tema.ceu, 0, 0);
-            pintarNuvens(tema.t);
-            camada(tema.longe, 0.08);
-            camada(tema.perto, 0.25);
-            ctx.globalAlpha = 1;
-        }
-
-        function updateGroundScroll(speed) {
-            groundOffset = (groundOffset + speed) % GROUND_PATTERN;
-        }
-
-        function drawGround() {
-            ctx.fillStyle = GROUND_COLOR;
-            ctx.fillRect(0, GROUND_Y + 4, CANVAS_WIDTH, CANVAS_HEIGHT - GROUND_Y - 4);
-
-            ctx.fillStyle = GROUND_LINE;
-            ctx.fillRect(0, GROUND_Y, CANVAS_WIDTH, 4);
-
-            ctx.fillStyle = GROUND_ACCENT;
-
-            for (let x = -groundOffset - GROUND_PATTERN; x < CANVAS_WIDTH + 10; x += 10) {
-                const idx = Math.floor((x + groundOffset) / 10);
-                if (idx % 3 !== 1) {
-                    ctx.fillRect(x, GROUND_Y - 8, 4, 2);
-                }
-            }
-
-            for (let x = -groundOffset - GROUND_PATTERN; x < CANVAS_WIDTH + 10; x += 14) {
-                const idx = Math.floor((x + groundOffset + 6) / 14);
-                if (idx % 2 === 0) {
-                    ctx.fillRect(x, GROUND_Y + 10, 2, 2);
-                }
-            }
-
-            for (let x = -groundOffset - GROUND_PATTERN; x < CANVAS_WIDTH + 10; x += 24) {
-                const idx = Math.floor((x + groundOffset) / 24);
-                if (idx % 2 === 0) {
-                    ctx.fillRect(x, GROUND_Y + 18, 3, 2);
-                }
-            }
-        }
+        const entre = (a, b, v) => Math.max(0, Math.min(1, (v - a) / (b - a)));
 
         function drawStaticBackground() {
             if (!cenario) montarCenario();
-            const k = misturaDoCeu();
-            pintarTema(cenario.pastel, 1);
-            if (k > 0.001) pintarTema(cenario.azul, k);
+            const { dia, noite, g, tela } = cenario, k = faseDoClima(), s = bgScroll / 2, T = climaTempo;
+            g.imageSmoothingEnabled = false;
+            // desenha a versão do dia e, por cima, a da noite com a força do momento
+            const dois = (a, b, x, y) => { x = Math.round(x); y = Math.round(y); if (k < 1) { g.globalAlpha = 1; g.drawImage(a, x, y); } if (k > 0) { g.globalAlpha = k; g.drawImage(b, x, y); } g.globalAlpha = 1; };
+            const camada = (nome, f, y = 0) => { const w = dia[nome].width, off = Math.floor(s * f) % w; for (let x = -off; x < CL; x += w) dois(dia[nome], noite[nome], x, y); };
+
+            dois(dia.ceu, noite.ceu, 0, 0);
+            // sol vermelho: desce e some atrás dos prédios
+            const sol = 1 - entre(0.15, 0.85, k);
+            if (sol > 0) { g.globalAlpha = sol; g.drawImage(cenario.sol, 186 - 160, Math.round(176 - 160 + (1 - sol) * 90)); g.globalAlpha = 1; }
+            NUVENS.forEach((n, i) => { const v = CL + 260; let x = (n.x - s * 0.02 - T * 2) % v; if (x < 0) x += v; dois(dia.nuvens[i], noite.nuvens[i], x - 180, n.y + (i % 2 ? 0 : 1)); });
+            // dirigível da PRISMO, de vez em quando
+            const zx = CL + 40 - ((T * 9 + s * 0.03 + 60) % (CL + 420)); if (zx > -100) dois(dia.dirigivel, noite.dirigivel, zx, 118 + Math.sin(T * 0.8) * 2);
+
+            camada('longe', 0.05); camada('medio', 0.11); camada('perto', 0.2);
+            g.drawImage(dia.nevoa, 0, 0); if (k > 0) { g.globalAlpha = k; g.drawImage(noite.nevoa, 0, 0); g.globalAlpha = 1; }
+
+            // trajeto: roda-gigante atrás do parque, trem no viaduto
+            const off = Math.floor(s * 0.42) % TRAJETO;
+            for (let x = -off; x < CL; x += TRAJETO) {
+                const rx = x + 935; if (rx < CL && rx + 130 > 0) { const f = Math.floor(T * 5) % 6; dois(dia.rodas[f], noite.rodas[f], rx, CHAO - 176); }
+                dois(dia.trajeto, noite.trajeto, x, 0);
+                const tx = x + (T * 95 + 420) % 1500 - 300;
+                if (x + 790 > 0 && x < CL) { g.save(); g.beginPath(); g.rect(x + 30, 200, 740, 100); g.clip(); dois(dia.trem, noite.trem, tx, 261); g.restore(); }
+                dois(dia.blocos, noite.blocos, x, 0);
+            }
+            camada('calcada', 0.7);
+
+            // rua
+            const co = Math.floor(s) % RUA; for (let x = -co; x < CL; x += RUA) dois(dia.chao, noite.chao, x, CHAO);
+            if (sol > 0) { g.fillStyle = '#7c1820'; g.globalAlpha = sol; for (let y = 8; y < 108; y += 5) { const l = 40 * (1 - y / 150); g.fillRect(Math.round(186 - l + Math.sin(T * 1.6 + y) * 5), CHAO + y, Math.round(l * 2), 2); } g.globalAlpha = 1; }
+            if (k > 0.3) {                                              // reflexo dos postes no asfalto molhado
+                const luz = entre(0.3, 0.9, k), po = Math.floor(s * 0.7) % CALCADA; g.fillStyle = '#d9a24a';
+                for (let x = -po; x < CL; x += CALCADA) for (const p of POSTES) { const cx = x + p + 27; if (cx < -20 || cx > CL + 20) continue; for (let y = 6; y < 112; y += 4) { const l = 17 * (1 - y / 170); g.globalAlpha = luz * (1 - y / 125); g.fillRect(Math.round(cx - l + Math.sin(T * 3 + y * 1.7) * 3), CHAO + y, Math.round(l * 2), 2); } }
+                g.globalAlpha = 1;
+            }
+            // trânsito na rua, abaixo da calçada: nunca encosta no caminho do gato
+            CARROS.forEach(c => {
+                const v = 900 + c.folga; let x = (c.x - s * 1 - T * c.vel) % v; if (x < 0) x += v; x -= 140; if (x > CL) return;
+                if (k > 0.35) { g.fillStyle = '#ffe7ae'; for (let i = 0; i < 44; i += 2) { g.globalAlpha = entre(0.35, 0.9, k) * 0.3 * (1 - i / 44); g.fillRect(Math.round(x + 2 - i), CHAO + c.y + 24 - Math.floor(i / 9), 2, 5 + Math.floor(i / 5)); } g.globalAlpha = 1; }
+                dois(dia.carros[c.tipo], noite.carros[c.tipo], x, CHAO + c.y);
+            });
+            // chuva
+            const agua = entre(0.45, 1, k);
+            if (agua > 0) {
+                cenario.chuva.forEach((c, i) => { g.globalAlpha = agua * (i ? 0.8 : 0.6); const y = Math.floor(T * (i ? 420 : 300)) % 420, x = Math.floor(s * (i ? 0.9 : 0.5) + T * 40) % CL; for (const dx of [-x, CL - x]) for (const dy of [y - 420, y]) g.drawImage(c, dx, dy); });
+                g.fillStyle = '#9fb7bb'; g.globalAlpha = agua * 0.8;
+                const q = Math.floor(T * 8), rnd = sementeAleatoria(q * 7919 + 13); rnd();
+                for (let i = 0; i < 12; i++) { const x = Math.floor(rnd() * CL), y = CHAO + 5 + Math.floor(rnd() * 110); g.fillRect(x, y, 5, 1); g.fillRect(x + 2, y - 2, 1, 2); }
+                g.globalAlpha = 1;
+            }
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(tela, 0, 0, CANVAS_WIDTH, CA * 2);
+            // o placar clareia quando escurece
+            const escuro = k > 0.42; if (escuro !== placarClaro) { placarClaro = escuro; gameContainer.classList.toggle('noite', escuro); }
         }
+        let placarClaro = false;
+        const CARROS = [{ tipo: 'carro', x: 520, y: 30, vel: 55, folga: 420 }, { tipo: 'onibus', x: 1150, y: 26, vel: 55, folga: 420 }, { tipo: 'taxi', x: 760, y: 74, vel: 88, folga: 260 }];
+
+        function drawGround() { /* a rua já é desenhada junto com o cenário */ }
 
         function updateHud() {
             scoreDisplay.textContent = `SCORE: ${score}`;
@@ -1940,7 +1898,6 @@
 
             obstacles = [];
             pigeons = [];
-            groundOffset = 0;
             updateHud();
             speedDebuffIndicator.classList.add('hidden');
             pauseOverlay.classList.remove('active');
@@ -2055,8 +2012,8 @@
                 robot.height = robot.normalHeight;
             }
 
-            updateGroundScroll(currentSpeed * timeScale);
             bgScroll += currentSpeed * timeScale;
+            climaTempo += timeScale / 60;
 
             const spawnInterval = Math.max(1, Math.floor(70 / speedMultiplier));
             const newFramesInt = Math.floor(frames);
@@ -2238,8 +2195,8 @@
         function atualizarCenaViva(timeScale) {
             frames += timeScale;
             const vel = 5;
-            updateGroundScroll(vel * timeScale);
             bgScroll += vel * timeScale;
+            climaTempo += timeScale / 60;
             cenaProximoInimigo -= timeScale;
             if (cenaProximoInimigo <= 0) {
                 spawnObstacle();
@@ -2315,6 +2272,7 @@
         function setScreen(screenId) {
             document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
             document.getElementById(screenId).classList.add('active');
+            gameContainer.dataset.tela = screenId;
         }
 
         function pauseGame() {
@@ -2336,6 +2294,7 @@
             playerName = name;
             setScreen('hud-screen');
             resetGame();
+            climaTempo = 0;   // cada partida começa de dia
             gameState = 'PLAYING';
         }
 
@@ -2354,10 +2313,12 @@
         }
 
         function saveScore(name, playerScore) {
-            const leaderboard = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || '[]');
-            leaderboard.push({ name, score: playerScore });
-            leaderboard.sort((a, b) => b.score - a.score);
-            localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboard.slice(0, 10)));
+            try { // navegador com armazenamento bloqueado não pode impedir de salvar no ranking online
+                const leaderboard = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || '[]');
+                leaderboard.push({ name, score: playerScore });
+                leaderboard.sort((a, b) => b.score - a.score);
+                localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboard.slice(0, 10)));
+            } catch (e) { /* sem armazenamento */ }
         }
 
         function escapeHtml(text) {
@@ -2503,10 +2464,6 @@
                     return;
                 }
                 if (e.ctrlKey || e.metaKey || e.altKey) return;
-                initMusicEngine();
-                if (musicEngine.ctx?.state === 'suspended') {
-                    musicEngine.ctx.resume();
-                }
                 if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') {
                     playTypeTap();
                 }
@@ -2519,10 +2476,6 @@
                     return;
                 }
                 if (e.ctrlKey || e.metaKey || e.altKey) return;
-                initMusicEngine();
-                if (musicEngine.ctx?.state === 'suspended') {
-                    musicEngine.ctx.resume();
-                }
                 if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') {
                     playTypeTap();
                 }
@@ -2540,7 +2493,8 @@
                 return;
             }
 
-            const leaderboard = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || '[]');
+            let leaderboard = [];
+            try { leaderboard = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || '[]'); } catch (e) { /* sem armazenamento */ }
             leaderboardList.innerHTML = '';
 
             if (leaderboard.length === 0) {
@@ -2554,7 +2508,7 @@
             leaderboard.forEach((entry, index) => {
                 const li = document.createElement('li');
                 li.innerHTML = `
-                    <span>${index + 1}. ${entry.name}</span>
+                    <span>${index + 1}. ${escapeHtml(String(entry.name))}</span>
                     <span class="rank-score">${entry.score}</span>
                 `;
                 leaderboardList.appendChild(li);
@@ -2690,17 +2644,8 @@
         bindButtonPlim(pauseBtn, pauseGame);
         bindButtonPlim(resumeBtn, resumeGame);
 
-        musicToggleBtn.addEventListener('click', () => {
-            playButtonPlim();
-            toggleMusic();
-        });
-
         playerNameInput.addEventListener('keydown', (e) => {
             if (e.ctrlKey || e.metaKey || e.altKey) return;
-            initMusicEngine();
-            if (musicEngine.ctx?.state === 'suspended') {
-                musicEngine.ctx.resume();
-            }
             if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') {
                 playTypeTap();
             }
@@ -2709,9 +2654,6 @@
         drawStartCat();
         loadLeaderboard();
         initScrapSection();
-        initMusicEngine();
-        updateMusicToggleUI();
-        tryPlayStartScreenSound();
         requestAnimationFrame(gameLoop);
     </script>
     
