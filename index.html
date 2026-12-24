@@ -1248,7 +1248,7 @@
             document.body.append(painel);
             setInterval(() => {
                 painel.innerText = 'música: ' + (musica.error ? 'erro ' + musica.error.code : musica.paused ? 'parada' : 'tocando ' + musica.currentTime.toFixed(1) + 's') + (erroMusica ? ' (' + erroMusica + ')' : '')
-                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 f';
+                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 g';
             }, 300);
         }
 
@@ -1599,7 +1599,10 @@
 
         // Frases da placa vermelha. Uma por passagem, em ordem sorteada, sem repetir até todas aparecerem.
         // Até 3 linhas separadas por | com até 10 letras cada.
-        const FRASES_DA_PLACA = ['ADOTE UM|HUMANO', 'AGORA É|LUTAR|PELA 4X3'];
+        const FRASES_DA_PLACA = [
+            'ADOTE UM|HUMANO', 'AGORA É|LUTAR|PELA 4X3', 'CADÊ O|BRIEFING?', 'PROCURA-SE|HUMANO|COM COLO', 'REUNIÃO?|PODIA SER|UM MIAU', 'GREVE DOS|GATOS:|MAIS SACHÊ',
+            'QUEM É A|SIGILOSA?', 'NÃO LI OS|TERMOS E|ACEITEI', 'VENDO|SOFÁ|ARRANHADO', 'A IA FAZ.|A GATA|APROVA', 'SEGUNDA|CANCELADA', 'TENHA FÉ|E SACHÊ'
+        ];
         const ordemDasFrases = FRASES_DA_PLACA.map(f => [Math.random(), f]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
         const PLACA = { x: 1304, y: 236, w: 124, h: 52 };
         const ACENTOS = {      // retângulos [x, y, largura, altura] acima da letra; cedilha embaixo
