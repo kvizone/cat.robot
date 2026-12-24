@@ -686,6 +686,8 @@
         @media (max-width: 960px) and (max-height: 480px) and (orientation: landscape) {
             #game-container { width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; border: 0; border-radius: 0; }
         }
+        .pulsa { animation: pulsa .45s cubic-bezier(.2, 1.6, .4, 1); transform-origin: 0 50%; }
+        @keyframes pulsa { 30% { transform: scale(1.32); color: #ffcc00; } }
         /* placar legível de dia e de noite */
         .hud-stats { --contorno: #e8e2d9; transition: color .2s, text-shadow .2s; text-shadow: 2px 0 0 var(--contorno), -2px 0 0 var(--contorno), 0 2px 0 var(--contorno), 0 -2px 0 var(--contorno); }
         .noite .hud-stats { --contorno: #0f1a21; color: #fff6e6; }
@@ -988,11 +990,12 @@
         try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* só existe no iPhone */ }
 
         const musica = new Audio('som/musica.mp3');
+        musica.preservesPitch = false;
         musica.loop = true; musica.preload = 'auto'; musica.volume = VOLUME_MUSICA;
         let erroMusica = '';
         let jaTocou = false;       // a pessoa já tocou na tela pelo menos uma vez
         function tocarMusica() {
-            if (!musica.paused || document.hidden) return;
+            if (!musica.paused || document.hidden || musicaParada) return;
             const p = musica.play();
             if (p) p.then(() => { erroMusica = ''; }).catch(e => { erroMusica = e.name; });
         }
@@ -1019,7 +1022,7 @@
         }
 
         const arquivos = {};
-        for (const nome of ['pulo', 'plim', 'tecla', 'miado', 'batida']) { const a = new Audio('som/' + nome + '.mp3'); a.preload = 'auto'; arquivos[nome] = a; }
+        for (const nome of ['pulo', 'plim', 'tecla', 'miado', 'impacto', 'voo', 'vidro', 'escorrega', 'risada', 'derrota', 'pouso', 'respingo', 'pomba', 'quase', 'marco', 'recorde']) { const a = new Audio('som/' + nome + '.mp3'); a.preload = 'auto'; arquivos[nome] = a; }
         let ultimoEfeito = '-';
         function efeito(nome, sintetizar) {
             if (!jaTocou || document.hidden) return;
@@ -1036,7 +1039,30 @@
         const playButtonPlim = () => efeito('plim', sintetizarPlim);
         const playTypeTap = () => efeito('tecla', sintetizarTecla);
         const playStartCatMeowPurr = () => efeito('miado', sintetizarMiado);
-        const playCrashTrash = () => efeito('batida', sintetizarBatida);
+        const tocar = nome => efeito(nome, SINTESE[nome]);
+
+        // Na batida a música desacelera e some, como um disco parando. Volta na tela inicial ou na próxima partida.
+        let musicaParada = false;
+        let freio = null;
+        function frearMusica() {
+            if (musicaParada) return;
+            musicaParada = true;
+            let k = 1;
+            clearInterval(freio);
+            freio = setInterval(() => {
+                k -= 0.07;
+                if (k <= 0.3) { clearInterval(freio); musica.pause(); return; }
+                try { musica.playbackRate = k; } catch (e) { /* aparelho não muda a velocidade */ }
+                musica.volume = VOLUME_MUSICA * k;
+            }, 40);
+        }
+        function musicaNormal() {
+            clearInterval(freio);
+            musicaParada = false;
+            try { musica.preservesPitch = false; musica.playbackRate = 1; } catch (e) { /* idem */ }
+            musica.volume = VOLUME_MUSICA;
+            if (jaTocou) tocarMusica();
+        }
 
         function sintetizarPulo() {
             const ctx = musicEngine.ctx;
@@ -1153,59 +1179,44 @@
             purrLfo.stop(purrStart + 1.15);
         }
 
-        function sintetizarBatida() {
-            const ctx = musicEngine.ctx;
-            const time = ctx.currentTime;
-            const sampleRate = ctx.sampleRate;
-            const length = Math.floor(sampleRate * 0.38);
-            const buffer = ctx.createBuffer(1, length, sampleRate);
-            const data = buffer.getChannelData(0);
-
-            for (let i = 0; i < length; i++) {
-                const t = i / length;
-                data[i] = (Math.random() * 2 - 1) * (1 - t) * (1 - t);
-            }
-
-            const noise = ctx.createBufferSource();
-            const noiseFilter = ctx.createBiquadFilter();
-            const noiseGain = ctx.createGain();
-            noise.buffer = buffer;
-            noiseFilter.type = 'bandpass';
-            noiseFilter.frequency.setValueAtTime(920, time);
-            noiseFilter.frequency.exponentialRampToValueAtTime(90, time + 0.32);
-            noiseFilter.Q.value = 0.9;
-            noiseGain.gain.setValueAtTime(0.38, time);
-            noiseGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.36);
-            noise.connect(noiseFilter);
-            noiseFilter.connect(noiseGain);
-            noiseGain.connect(musicEngine.sfxBus);
-            noise.start(time);
-
-            const thud = ctx.createOscillator();
-            const thudGain = ctx.createGain();
-            thud.type = 'sawtooth';
-            thud.frequency.setValueAtTime(160, time);
-            thud.frequency.exponentialRampToValueAtTime(35, time + 0.28);
-            thudGain.gain.setValueAtTime(0.0001, time);
-            thudGain.gain.exponentialRampToValueAtTime(0.3, time + 0.012);
-            thudGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.32);
-            thud.connect(thudGain);
-            thudGain.connect(musicEngine.sfxBus);
-            thud.start(time);
-            thud.stop(time + 0.34);
-
-            const crunch = ctx.createOscillator();
-            const crunchGain = ctx.createGain();
-            crunch.type = 'square';
-            crunch.frequency.setValueAtTime(110, time);
-            crunch.frequency.exponentialRampToValueAtTime(42, time + 0.16);
-            crunchGain.gain.setValueAtTime(0.2, time);
-            crunchGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.18);
-            crunch.connect(crunchGain);
-            crunchGain.connect(musicEngine.sfxBus);
-            crunch.start(time);
-            crunch.stop(time + 0.2);
+        // ---------- peças para montar os efeitos
+        const FORCA = 2.4;      // volume geral destes efeitos
+        function nota(freq, ini, dur, { tipo = 'square', vol = 0.2, ate = null, treme = 0 } = {}) {
+            const c = musicEngine.ctx, t = c.currentTime + ini, o = c.createOscillator(), g = c.createGain();
+            o.type = tipo; o.frequency.setValueAtTime(freq, t);
+            if (ate) o.frequency.exponentialRampToValueAtTime(ate, t + dur);
+            if (treme) { const l = c.createOscillator(), a = c.createGain(); l.frequency.value = treme; a.gain.value = freq * 0.06; l.connect(a); a.connect(o.frequency); l.start(t); l.stop(t + dur); }
+            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * FORCA, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g); g.connect(musicEngine.sfxBus); o.start(t); o.stop(t + dur + 0.03);
         }
+        function ruido(ini, dur, { vol = 0.25, tipo = 'bandpass', freq = 1200, ate = null, q = 0.8 } = {}) {
+            const c = musicEngine.ctx, t = c.currentTime + ini, n = Math.max(1, Math.floor(c.sampleRate * dur)), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+            for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+            const f = c.createBufferSource(), k = c.createBiquadFilter(), g = c.createGain();
+            f.buffer = b; k.type = tipo; k.Q.value = q; k.frequency.setValueAtTime(freq, t); if (ate) k.frequency.exponentialRampToValueAtTime(ate, t + dur);
+            g.gain.setValueAtTime(vol * FORCA, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            f.connect(k); k.connect(g); g.connect(musicEngine.sfxBus); f.start(t);
+        }
+        const SINTESE = {
+            // pancada seca: estalo, corpo e lata amassando
+            impacto() { ruido(0, 0.06, { vol: 0.7, freq: 3000, q: 0.4 }); nota(300, 0, 0.26, { tipo: 'square', vol: 0.4, ate: 75 }); nota(190, 0, 0.3, { tipo: 'triangle', vol: 0.45, ate: 80 }); ruido(0.02, 0.32, { vol: 0.55, freq: 1100, ate: 200, q: 0.6 }); [523, 740, 1180].forEach((f, i) => nota(f, 0.03 + i * 0.012, 0.2, { tipo: 'triangle', vol: 0.12 })); },
+            // miado subindo enquanto voa na direção da tela
+            voo() { nota(420, 0, 0.5, { tipo: 'sawtooth', vol: 0.12, ate: 1250, treme: 17 }); nota(300, 0, 0.52, { tipo: 'square', vol: 0.1, ate: 1500 }); },
+            // cara no vidro
+            vidro() { ruido(0, 0.07, { vol: 0.6, tipo: 'lowpass', freq: 2600, ate: 500 }); nota(340, 0, 0.16, { tipo: 'triangle', vol: 0.5, ate: 110 }); nota(1900, 0.01, 0.12, { tipo: 'sine', vol: 0.12 }); nota(2600, 0.03, 0.14, { tipo: 'sine', vol: 0.08 }); },
+            // dedinhos escorregando no vidro
+            escorrega() { nota(1500, 0, 0.3, { tipo: 'triangle', vol: 0.14, ate: 1050, treme: 31 }); nota(1250, 0.34, 0.24, { tipo: 'triangle', vol: 0.13, ate: 900, treme: 36 }); nota(1000, 0.62, 0.36, { tipo: 'triangle', vol: 0.13, ate: 330, treme: 24 }); },
+            // a IA ri em bipes
+            risada() { [0, 0.13, 0.26, 0.39].forEach((t, i) => { nota(620 - i * 55, t, 0.09, { vol: 0.12 }); nota(310 - i * 27, t, 0.09, { vol: 0.1 }); }); },
+            derrota() { [[392, 0], [370, 0.17], [349, 0.34]].forEach(([f, t]) => { nota(f, t, 0.15, { vol: 0.13 }); nota(f / 2, t, 0.15, { tipo: 'triangle', vol: 0.11 }); }); nota(330, 0.51, 0.55, { vol: 0.14, ate: 247, treme: 7 }); nota(165, 0.51, 0.55, { tipo: 'triangle', vol: 0.12, ate: 124 }); },
+            pouso() { ruido(0, 0.06, { vol: 0.16, tipo: 'lowpass', freq: 900, ate: 300 }); nota(210, 0, 0.07, { tipo: 'triangle', vol: 0.16, ate: 120 }); },
+            respingo() { ruido(0, 0.12, { vol: 0.16, tipo: 'highpass', freq: 1800, ate: 4200 }); nota(210, 0, 0.06, { tipo: 'triangle', vol: 0.12, ate: 120 }); },
+            // "pru" assustado, asas batendo e moedinha
+            pomba() { nota(520, 0, 0.09, { tipo: 'triangle', vol: 0.22, ate: 390, treme: 40 }); [0.05, 0.1, 0.15].forEach(t => ruido(t, 0.035, { vol: 0.16, freq: 1700 })); nota(988, 0.12, 0.08, { vol: 0.13 }); nota(1319, 0.2, 0.2, { vol: 0.13 }); },
+            quase() { ruido(0, 0.16, { vol: 0.14, freq: 700, ate: 3600, q: 1.4 }); nota(700, 0.05, 0.12, { tipo: 'triangle', vol: 0.14, ate: 1100 }); },
+            marco() { [784, 988, 1175].forEach((f, i) => nota(f, i * 0.07, 0.12, { vol: 0.11 })); },
+            recorde() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => { nota(f, i * 0.085, 0.14, { vol: 0.13 }); nota(f / 2, i * 0.085, 0.14, { tipo: 'triangle', vol: 0.12 }); }); }
+        };
 
         // O navegador só libera áudio em toque, clique ou tecla. Estes ouvintes ficam para sempre:
         // se o aparelho interromper o som (ligação, bloqueio, outro app), o próximo toque traz de volta.
@@ -1239,7 +1250,7 @@
             document.body.append(painel);
             setInterval(() => {
                 painel.innerText = 'música: ' + (musica.error ? 'erro ' + musica.error.code : musica.paused ? 'parada' : 'tocando ' + musica.currentTime.toFixed(1) + 's') + (erroMusica ? ' (' + erroMusica + ')' : '')
-                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 c';
+                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 d';
             }, 300);
         }
 
@@ -1912,6 +1923,102 @@
 
         function drawGround() { /* a rua já é desenhada junto com o cenário */ }
 
+        // ===================== JUICE =====================
+        // Só efeito visual e sonoro: nada aqui muda a física, a velocidade nem a área de colisão.
+        const poucoMovimento = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const vibrar = (p) => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* só no Android */ } };
+        const mola = { s: 0, v: 0 };          // > 0 esticado, < 0 amassado
+        let poeira = [];                      // poeira, respingo, penas e confete
+        let textos = [];                      // "+1", "QUASE!", "NOVO RECORDE!"
+        let puloGuardado = 0;                 // tocou um pouco antes de pousar: pula assim que encosta no chão
+        let ultimoQuase = -999, proximoMarco = 500, recordeDoAparelho = 0, recordeBatido = false;
+
+        const imagensDeSprite = new Map();    // cada sprite vira uma imagem de 1 ponto por pixel, para esticar sem falhas
+        function imagemDo(sprite, cor) {
+            const chave = cor || 'normal';
+            if (!imagensDeSprite.has(sprite)) imagensDeSprite.set(sprite, {});
+            const g = imagensDeSprite.get(sprite);
+            if (!g[chave]) { const c = document.createElement('canvas'); c.width = sprite[0].length; c.height = sprite.length; drawSpriteWithPalette(sprite, c.getContext('2d'), 0, 0, 1, cor ? PALETTE.map(() => cor) : PALETTE); g[chave] = c; }
+            return g[chave];
+        }
+        function desenharGato(sprite, x, y) {
+            const s = Math.max(-0.34, Math.min(0.34, mola.s));
+            const h = Math.round(48 * (1 + s) / 2) * 2, w = Math.round(48 * (1 - s * 0.7) / 2) * 2;
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(imagemDo(sprite), Math.round(x + 24 - w / 2), Math.round(y + 48 - h), w, h);
+        }
+        const chovendo = () => faseDoClima() > 0.6;
+        function levantarPoeira(n, x, forca) {
+            const agua = chovendo();
+            for (let i = 0; i < n; i++) {
+                const lado = i % 2 ? 1 : -1, v = 0.6 + Math.random() * forca, t = 16 + Math.random() * 12;
+                poeira.push({ x: x + lado * Math.random() * 14, y: GROUND_Y - 4 - Math.random() * 4, vx: lado * v, vy: -(agua ? 1.6 : 0.6) - Math.random() * (agua ? 2.6 : 1.2), g: agua ? 0.22 : 0.03, vida: t, max: t, tam: agua ? 4 : (Math.random() < 0.5 ? 8 : 4), cor: agua ? '#f2fbfa' : (i % 3 ? '#9d978f' : '#837d76') });
+            }
+        }
+        function pousou(vy, comSom) {
+            mola.s = -Math.min(0.3, 0.1 + vy * 0.016); mola.v = 0;
+            levantarPoeira(8, robot.x + 24, 1.8);
+            if (comSom) tocar(chovendo() ? 'respingo' : 'pouso');
+        }
+        function pegouPomba(p) {
+            const x = p.x + 24, y = p.y + 24;
+            for (let i = 0; i < 11; i++) { const a = Math.random() * Math.PI * 2, t = 34 + Math.random() * 22; poeira.push({ x, y, vx: Math.cos(a) * (1 + Math.random() * 3), vy: Math.sin(a) * 3 - 1.4, g: 0.05, atrito: 0.94, balanca: Math.random() * 6, vida: t, max: t, tam: i % 3 ? 4 : 8, cor: ['#272938', '#5b5f74', '#f5fbff'][i % 3] }); }
+            textos.push({ x: x + 6, y: y - 20, t: '+1', cor: '#ffcc00', vida: 46, max: 46, tam: 47 });
+            mola.s = 0.2; mola.v = 0;
+            tocar('pomba'); vibrar(18); pulsar(pigeonsDisplay);
+        }
+        function pulsar(el) { el.classList.remove('pulsa'); void el.offsetWidth; el.classList.add('pulsa'); }
+
+        // chamado a cada quadro da partida, depois que os inimigos andaram
+        function conferirMomentos() {
+            for (const o of obstacles) {
+                if (o.passou || o.y < GROUND_Y - 60) continue;               // drone passa por cima: abaixar já deixa sempre perto
+                const encostaDeLado = robot.x + 10 < o.x + o.width - 10 && robot.x + robot.width - 10 > o.x + 10;
+                if (encostaDeLado) o.folga = Math.min(o.folga === undefined ? 999 : o.folga, o.y + 10 - (robot.y + robot.height));
+                if (o.x + o.width - 10 < robot.x + 10) {
+                    o.passou = true;
+                    if (o.folga !== undefined && o.folga < 14 && frames - ultimoQuase > 200) {
+                        ultimoQuase = frames;
+                        textos.push({ x: robot.x + 46, y: robot.y - 14, t: 'QUASE!', cor: '#ff6a5e', vida: 40, max: 40, tam: 37 });
+                        tocar('quase');
+                    }
+                }
+            }
+            if (score >= proximoMarco) { proximoMarco += 500; pulsar(scoreDisplay); tocar('marco'); }
+            if (!recordeBatido && recordeDoAparelho >= 50 && score > recordeDoAparelho) {
+                recordeBatido = true;
+                const topo = Math.max(camera.y + camera.altura * 0.24, camera.y + 120);
+                textos.push({ x: 300, y: topo, t: 'NOVO RECORDE!', cor: '#ffcc00', vida: 130, max: 130, tam: 56, parado: true });
+                for (let i = 0; i < 46; i++) { const t = 70 + Math.random() * 50; poeira.push({ x: Math.random() * 640, y: camera.y - Math.random() * 120, vx: Math.random() * 2 - 1, vy: 2 + Math.random() * 2.4, g: 0.02, balanca: Math.random() * 6, vida: t, max: t, tam: 8, confete: true, cor: ['#c81e2b', '#ffcc00', '#f3ece0', '#fe5a8f'][i % 4] }); }
+                tocar('recorde'); vibrar([20, 40, 20]);
+            }
+        }
+        function atualizarJuice(dt, vel) {
+            // mola do gato
+            const passos = Math.max(1, Math.round(dt)); for (let i = 0; i < passos; i++) { mola.v += (-mola.s * 0.2 - mola.v * 0.24) * dt / passos; mola.s += mola.v * dt / passos * 1.6; }
+            for (const q of poeira) { q.vida -= dt; q.vy += q.g * dt; if (q.atrito) { q.vx *= Math.pow(q.atrito, dt); q.vy *= Math.pow(q.atrito, dt); } q.x += (q.vx - (q.confete ? 0 : vel) + (q.balanca !== undefined ? Math.sin(q.vida * 0.18 + q.balanca) * 1.1 : 0)) * dt; q.y += q.vy * dt; if (q.y > GROUND_Y - q.tam) { q.y = GROUND_Y - q.tam; q.vy = 0; q.vx *= 0.7; } }
+            poeira = poeira.filter(q => q.vida > 0 && q.x > -20);
+            for (const t of textos) { t.vida -= dt; if (!t.parado) t.y -= 0.9 * dt; }
+            textos = textos.filter(t => t.vida > 0);
+        }
+        function desenharPoeira() {
+            for (const q of poeira) {
+                if (q.confete && q.y > GROUND_Y - 210) continue;              // confete não entra na faixa do gato
+                const k = q.vida / q.max; ctx.globalAlpha = Math.min(1, k * 2.2); ctx.fillStyle = q.cor;
+                const t = k < 0.35 && q.tam > 4 ? 4 : q.tam; ctx.fillRect(Math.round(q.x / 2) * 2, Math.round(q.y / 2) * 2, t, q.confete ? 4 : t);
+            }
+            ctx.globalAlpha = 1;
+        }
+        function escrever(t, x, y, tam, cor, contorno = '#0a0a16') {
+            ctx.font = tam + 'px "Jersey 10", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = contorno; for (const [a, b] of [[-3, 0], [3, 0], [0, -3], [0, 3], [-3, -3], [3, -3], [-3, 3], [3, 3], [0, 6], [3, 6], [-3, 6]]) ctx.fillText(t, x + a, y + b);
+            ctx.fillStyle = cor; ctx.fillText(t, x, y);
+        }
+        function desenharTextos() {
+            for (const t of textos) { const n = t.max - t.vida, pulo = n < 5 ? 0.6 + n * 0.12 : Math.max(1, 1.2 - (n - 5) * 0.03); ctx.globalAlpha = Math.min(1, t.vida / 10); escrever(t.t, Math.round(t.x), Math.round(t.y), Math.round(t.tam * pulo), t.cor); }
+            ctx.globalAlpha = 1;
+        }
+
         function updateHud() {
             scoreDisplay.textContent = `SCORE: ${score}`;
             pigeonsDisplay.textContent = `POMBAS: ${pigeonsCaptured}`;
@@ -1928,6 +2035,9 @@
             frames = 0;
             robot.animationTimer = 0;
             nextPigeonScoreTarget = 150;
+            poeira = []; textos = []; mola.s = mola.v = 0; puloGuardado = 0; ultimoQuase = -999; proximoMarco = 500; recordeBatido = false;
+            recordeDoAparelho = 0;
+            try { recordeDoAparelho = Math.max(0, ...JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || '[]').map(e => Number(e.score) || 0)); } catch (e) { /* sem armazenamento */ }
 
             robot.isDucking = false;
             robot.height = robot.normalHeight;
@@ -2023,10 +2133,13 @@
             robot.vy += robot.gravity * timeScale;
             robot.y += robot.vy * timeScale;
 
+            if (puloGuardado > 0) puloGuardado -= timeScale;
             if (robot.y >= GROUND_Y - robot.height) {
+                if (!robot.isGrounded) pousou(robot.vy, true);
                 robot.y = GROUND_Y - robot.height;
                 robot.vy = 0;
                 robot.isGrounded = true;
+                if (puloGuardado > 0 && !robot.isDucking) jump();
             } else {
                 robot.isGrounded = false;
             }
@@ -2097,6 +2210,7 @@
 
                 if (checkCollision(robot, pigeons[i])) {
                     pigeonsCaptured++;
+                    pegouPomba(pigeons[i]);
                     slowDownTimer = 300;
                     pigeons.splice(i, 1);
                     i--;
@@ -2105,6 +2219,8 @@
             }
 
             pigeons = pigeons.filter(pigeon => pigeon.x + pigeon.width > 0);
+            conferirMomentos();
+            if (chovendo() && robot.isGrounded && Math.random() < 0.12 * timeScale) levantarPoeira(1, robot.x + 8, 1);   // pisando na poça
         }
 
         function drawPlaying() {
@@ -2119,7 +2235,8 @@
             }
 
             const drawY = robot.isGrounded ? GROUND_Y - 12 * CAT_SCALE : robot.y;
-            drawSprite(activeSprite, robot.x, drawY, CAT_SCALE);
+            desenharPoeira();
+            desenharGato(activeSprite, robot.x, drawY);
 
             for (const obs of obstacles) {
                 if (obs === inimigoQueAcertou && Math.floor(performance.now() / 90) % 2) continue;   // pisca quando acerta
@@ -2130,99 +2247,114 @@
             for (const pigeon of pigeons) {
                 drawSprite(pigeon.sprite, pigeon.x, pigeon.y, CAT_SCALE);
             }
+            desenharTextos();
         }
 
         // ===================== BATIDA =====================
-        const BATIDA_MS = 1400;
+        // 1) tranco: tudo congela por um instante, com a estrela do impacto
+        // 2) o gato voa girando na direção da tela
+        // 3) se esborracha no vidro
+        // 4) escorrega até sair, e aí vem o fim de jogo. Um toque pula o final.
+        const CENA = { tranco: 130, vidro: 720, escorrega: 1180, fim: 2250 };
         let batida = null;
         let inimigoQueAcertou = null;
 
         function comecarBatida(obs) {
-            playCrashTrash();
             inimigoQueAcertou = obs;
-            const cx = robot.x + 24, cy = (robot.isGrounded ? GROUND_Y - 12 * CAT_SCALE : robot.y) + 20;
-            const faiscas = [];
-            for (let i = 0; i < 12; i++) {
-                const a = (i / 12) * Math.PI * 2;
-                faiscas.push({ x: cx, y: cy, vx: Math.cos(a) * (3 + Math.random() * 3), vy: Math.sin(a) * (3 + Math.random() * 3) - 2 });
-            }
-            batida = { inicio: performance.now(), x: robot.x, y: cy - 20, faiscas };
+            const topo = robot.isGrounded ? GROUND_Y - 48 : robot.y;
+            batida = { inicio: performance.now(), x: robot.x, y: topo, sprite: robot.isDucking && robot.isGrounded ? sprCatDuck1 : sprCatRun1, vel: currentSpeed, fez: {}, estrelas: [] };
+            batida.px = (robot.x + 38 + obs.x + 10) / 2; batida.py = Math.max(topo + 24, obs.y + 14);
             gameState = 'HIT';
+            tocar('impacto'); vibrar([45, 30, 70]); frearMusica();
         }
 
-        function spriteGirado(spr, angulo, cor) {
-            const c = document.createElement('canvas');
-            c.width = c.height = 12 * CAT_SCALE * 2;
-            const g = c.getContext('2d');
-            g.translate(c.width / 2, c.height / 2);
-            g.rotate(angulo);
-            g.translate(-6 * CAT_SCALE, -6 * CAT_SCALE);
-            if (cor) {
-                g.fillStyle = cor;
-                for (let r2 = 0; r2 < spr.length; r2++) for (let c2 = 0; c2 < spr[r2].length; c2++) if (spr[r2][c2]) g.fillRect(c2 * CAT_SCALE, r2 * CAT_SCALE, CAT_SCALE, CAT_SCALE);
-            } else drawSpriteWithPalette(spr, g, 0, 0, CAT_SCALE, PALETTE);
-            return c;
+        // gato de frente, de braços abertos, grudado no vidro
+        let gatoVidro = null;
+        function fazGatoVidro() {
+            const L = 46, A = 36, c = document.createElement('canvas'); c.width = L; c.height = A;
+            const g = c.getContext('2d'), P = '#0a0a16', R = '#fe5a8f', r = (x, y, w, h, cor = P) => { g.fillStyle = cor; g.fillRect(x, y, w, h); };
+            const par = (x, y, w, h, cor) => { r(x, y, w, h, cor); r(L - x - w, y, w, h, cor); };      // desenha dos dois lados
+            // braços abertos para os lados, longe da cabeça, e pernas
+            par(13, 20, 4, 5); par(9, 18, 5, 5); par(6, 15, 5, 5); par(2, 9, 8, 6); par(1, 10, 10, 4); par(4, 14, 5, 3);
+            par(13, 28, 5, 4); par(10, 30, 5, 4); par(6, 31, 7, 5); par(5, 32, 8, 3);
+            // corpo
+            r(16, 20, 14, 11); r(15, 22, 16, 9);
+            // cabeça e orelhas pontudas
+            r(13, 7, 20, 11); r(14, 6, 18, 13); r(15, 5, 16, 15); par(14, 2, 4, 5); par(14, 1, 3, 2); par(14, 0, 1, 2); par(15, 3, 2, 3, R);
+            // olhos em X
+            for (const x of [16, 25]) for (let i = 0; i < 5; i++) { r(x + i, 8 + i, 1, 1, '#ffcc00'); r(x + 4 - i, 8 + i, 1, 1, '#ffcc00'); }
+            // focinho amassado, bigode, boca e língua
+            r(22, 13, 2, 1, R); par(9, 12, 3, 1, '#fff6e6'); par(9, 15, 3, 1, '#fff6e6'); r(19, 15, 8, 3, '#8c0013'); r(21, 16, 4, 6, R); r(22, 16, 1, 5, '#ff8fb3');
+            // almofadinhas
+            par(4, 11, 4, 2, R); par(3, 9, 1, 1, R); par(5, 9, 1, 1, R); par(7, 9, 1, 1, R); par(8, 33, 3, 2, R);
+            r(19, 24, 8, 5, '#272938');
+            // contorno claro, para destacar de dia e de noite
+            const o = document.createElement('canvas'); o.width = L + 2; o.height = A + 2; const h = o.getContext('2d');
+            const m = document.createElement('canvas'); m.width = L; m.height = A; const n = m.getContext('2d'); n.drawImage(c, 0, 0); n.globalCompositeOperation = 'source-in'; n.fillStyle = '#fff6e6'; n.fillRect(0, 0, L, A);
+            for (const [a, b] of [[0, 1], [2, 1], [1, 0], [1, 2]]) h.drawImage(m, a, b); h.drawImage(c, 1, 1);
+            return o;
         }
-
-        function desenharBatida() {
-            const t = performance.now() - batida.inicio;
-            ctx.save();
-            if (t < 450) {
-                const a = 10 * (1 - t / 450);
-                ctx.translate((Math.random() - 0.5) * a, (Math.random() - 0.5) * a);
+        function estrelaDeImpacto(x, y, t) {
+            const k = t < 60 ? 1 : 0.72;
+            for (const [r, cor] of [[92, '#0a0a16'], [80, '#ffcc00'], [46, '#fff6e6']]) for (let i = 0; i < 8; i++) {      // oito pontas de quadradinhos
+                const a = i * Math.PI / 4 + 0.2, l = r * k * (i % 2 ? 0.62 : 1);
+                for (let d = 0; d < l; d += 6) { const w = Math.max(6, (1 - d / l) * r * 0.5); ctx.fillStyle = cor; ctx.fillRect(Math.round((x + Math.cos(a) * d - w / 2) / 4) * 4, Math.round((y + Math.sin(a) * d - w / 2) / 4) * 4, Math.ceil(w / 4) * 4, Math.ceil(w / 4) * 4); }
             }
+        }
+        function umaVez(nome, fn) { if (!batida.fez[nome]) { batida.fez[nome] = true; fn(); } }
+
+        function desenharBatida(dt) {
+            const t = performance.now() - batida.inicio, C = CENA;
+            if (t >= C.fim || batida.pular) { batida = null; inimigoQueAcertou = null; gameOver(); return; }
+            // o mundo vai parando devagar
+            const solto = Math.max(0, t - C.tranco), freada = t < C.tranco ? 0 : Math.max(0, 1 - solto / 620), anda = batida.vel * freada * freada * dt * 0.6;
+            bgScroll += anda; climaTempo += freada * dt / 60;
+            for (const o of obstacles) o.x -= anda; for (const p of pigeons) p.x -= anda;
+            atualizarJuice(t < C.tranco ? 0 : dt, anda / Math.max(dt, 0.01));
+
+            // tremida: forte no impacto e outra quando bate no vidro
+            let a = 0; if (!poucoMovimento) { if (t < 420) a = 12 * (1 - t / 420); else if (t > C.vidro && t < C.vidro + 320) a = 16 * (1 - (t - C.vidro) / 320); }
+            const tx = Math.round((Math.random() - 0.5) * a) * 2, ty = Math.round((Math.random() - 0.5) * a) * 2;
+            ctx.save(); ctx.translate(tx, ty);
             drawStaticBackground();
-            drawGround();
-            for (const obs of obstacles) {
-                if (obs === inimigoQueAcertou && Math.floor(t / 90) % 2) continue;
-                drawSprite(obs.quadros ? obs.quadros[0] : obs.sprite, obs.x, obs.y, CAT_SCALE);
+            desenharPoeira();
+            for (const o of obstacles) {
+                const ri = o === inimigoQueAcertou, q = o.quadros[ri ? Math.floor(t / 130) % 2 : 0];
+                const amassa = ri && t < 260 ? 0.22 * Math.cos(t / 40) * (1 - t / 260) : 0, sobe = ri && t > 500 ? Math.abs(Math.sin((t - 500) / 95)) * 9 : 0;
+                const w = Math.round(48 * (1 + amassa) / 2) * 2, h = Math.round(48 * (1 - amassa) / 2) * 2;
+                ctx.imageSmoothingEnabled = false; ctx.drawImage(imagemDo(q), Math.round(o.x + 24 - w / 2), Math.round(o.y + 48 - h - sobe), w, h);
             }
-            for (const pigeon of pigeons) drawSprite(pigeon.sprite, pigeon.x, pigeon.y, CAT_SCALE);
-
-            // gato: clarão branco, depois tonto caindo pra trás
-            const k = Math.min(1, t / 700);
-            const gx = batida.x - k * 40;
-            const gy = batida.y - Math.sin(k * Math.PI) * 50 + k * 20;
-            if (t < 160) {
-                const contorno = spriteGirado(sprCatRun1, 0, FG_COLOR);
-                for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) ctx.drawImage(contorno, gx - 24 + dx, gy - 24 + dy);
-                ctx.drawImage(spriteGirado(sprCatRun1, 0, '#ffffff'), gx - 24, gy - 24);
-            } else {
-                ctx.drawImage(spriteGirado(sprCatTonto, -0.6 * k), gx - 24, gy - 24);
-                // estrelinhas rodando na cabeça
-                ctx.fillStyle = PALETTE[8];
-                for (let i = 0; i < 3; i++) {
-                    const a = t / 180 + (i * Math.PI * 2) / 3;
-                    const sx = gx + 34 + Math.cos(a) * 22, sy = gy - 8 + Math.sin(a) * 7;
-                    ctx.fillRect(sx - 2, sy - 6, 4, 12);
-                    ctx.fillRect(sx - 6, sy - 2, 12, 4);
-                }
-            }
-            // faíscas
-            ctx.fillStyle = PALETTE[8];
-            for (const f of batida.faiscas) {
-                const q = Math.min(t, 600) / 16;
-                const fx = f.x + f.vx * q, fy = f.y + f.vy * q + 0.06 * q * q;
-                if (t < 600) { ctx.fillRect(fx - 2, fy - 6, 4, 12); ctx.fillRect(fx - 6, fy - 2, 12, 4); }
-            }
-            // a IA ri
-            if (t > 350 && inimigoQueAcertou) {
-                ctx.font = '32px "Jersey 10", monospace';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = PALETTE[7];
-                const pulo = Math.floor(t / 150) % 2 ? -4 : 0;
-                ctx.fillText('HA HA', inimigoQueAcertou.x + 24, inimigoQueAcertou.y - 18 + pulo);
-            }
+            for (const p of pigeons) drawSprite(p.sprite, p.x, p.y, CAT_SCALE);
+            if (t > 500 && inimigoQueAcertou) { umaVez('risada', () => tocar('risada')); ctx.globalAlpha = 1; escrever('HA HA', Math.min(540, inimigoQueAcertou.x + 24), inimigoQueAcertou.y - 20 - (Math.floor(t / 130) % 2 ? 6 : 0), 37, '#ff6a5e'); }
             ctx.restore();
-            // clarão vermelho no começo
-            if (t < 140) {
-                ctx.fillStyle = 'rgba(239, 36, 58, ' + (0.35 * (1 - t / 140)) + ')';
-                ctx.fillRect(0, camera.y, CANVAS_WIDTH, camera.altura);
-            }
-            if (t >= BATIDA_MS) {
-                batida = null;
-                inimigoQueAcertou = null;
-                gameOver(true);
+            if (a) { /* a borda que a tremida descobre fica da cor do céu e da rua, sem piscar preto */ ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.drawImage(cenario.tela, 0, camera.y, CANVAS_WIDTH, camera.altura); ctx.restore(); }
+
+            const cx = 300, cy = camera.y + camera.altura * 0.42, final = Math.min(10, Math.floor(camera.altura / 66));
+            if (t < C.tranco) {                                               // 1) tranco
+                const claro = Math.floor(t / 45) % 2 === 0;
+                ctx.save(); ctx.translate(tx, ty); estrelaDeImpacto(batida.px, batida.py, t);
+                ctx.imageSmoothingEnabled = false; const borda = imagemDo(batida.sprite, '#0a0a16'); for (const [i, j] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) ctx.drawImage(borda, batida.x + i - 5, batida.y + j, 42, 48);
+                ctx.drawImage(claro ? imagemDo(batida.sprite, '#fff6e6') : imagemDo(sprCatTonto), batida.x - 5, batida.y, 42, 48); ctx.restore();
+            } else if (t < C.vidro) {                                         // 2) voo na direção da tela
+                umaVez('voo', () => { tocar('voo'); for (let i = 0; i < 12; i++) { const g = Math.random() * 6.28, v = 24 + Math.random() * 20; poeira.push({ x: batida.px, y: batida.py, vx: Math.cos(g) * 5, vy: Math.sin(g) * 5 - 2, g: 0.18, vida: v, max: v, tam: i % 2 ? 8 : 4, cor: i % 3 ? '#ffcc00' : '#fff6e6' }); } });
+                const k = (t - C.tranco) / (C.vidro - C.tranco), e = Math.pow(k, 1.6), esc = 4 + (final * 2 - 4) * e;
+                const x = batida.x + 24 + (cx - batida.x - 24) * k, y = batida.y + 24 + (cy - batida.y - 24) * k - Math.sin(k * Math.PI) * Math.min(230, camera.altura * 0.2);
+                const L = Math.round(12 * esc / 2) * 2, giro = poucoMovimento ? 0 : Math.floor((t - C.tranco) / 74) % 4;
+                ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(-giro * Math.PI / 2); ctx.imageSmoothingEnabled = false;
+                const b = Math.max(3, Math.round(esc * 0.6)), claro = imagemDo(sprCatTonto, '#fff6e6'); for (const [i, j] of [[-b, 0], [b, 0], [0, -b], [0, b]]) ctx.drawImage(claro, -L / 2 + i, -L / 2 + j, L, L);
+                ctx.drawImage(imagemDo(sprCatTonto), -L / 2, -L / 2, L, L); ctx.restore();
+            } else {                                                          // 3) vidro e 4) escorrega
+                umaVez('vidro', () => { tocar('vidro'); vibrar(60); });
+                if (!gatoVidro) gatoVidro = fazGatoVidro();
+                const n = t - C.vidro, amassa = Math.max(-0.12, 0.34 * Math.exp(-n / 90) * Math.cos(n / 42)), k = Math.max(0, (t - C.escorrega) / (C.fim - C.escorrega));
+                if (k > 0) umaVez('escorrega', () => tocar('escorrega'));
+                // escorrega aos trancos, como dedo em vidro, e despenca no fim
+                const deg = k < 0.75 ? (Math.floor(k * 12) + Math.min(1, (k * 12 % 1) * 3)) / 12 * 0.42 : 0.315 + Math.pow((k - 0.75) / 0.25, 2) * 1.1;
+                const w = 48 * final * (1 + amassa), h = 38 * final * (1 - amassa), y = cy + deg * camera.altura * 0.75;
+                ctx.fillStyle = 'rgba(10, 10, 22, ' + Math.min(0.28, n / 400) + ')'; ctx.fillRect(0, camera.y, CANVAS_WIDTH, camera.altura);
+                if (k > 0) { ctx.fillStyle = 'rgba(255, 246, 230, 0.3)'; for (const d of [-18, -15, 15, 18]) ctx.fillRect(Math.round(cx + d * final - final / 2), Math.round(cy - 12 * final), final, Math.max(0, Math.round(y - cy))); }
+                ctx.imageSmoothingEnabled = false; ctx.drawImage(gatoVidro, Math.round(cx - w / 2), Math.round(y - h / 2), Math.round(w), Math.round(h));
+                if (n < 900) { for (let i = 0; i < 5; i++) { const g = t / 260 + i * 1.257, sx = Math.round((cx + Math.cos(g) * final * 15) / 4) * 4, sy = Math.round((y - final * 20 + Math.sin(g) * final * 3.4) / 4) * 4, m = final >= 8 ? 8 : 4; for (const [q, cor] of [[m / 2, '#0a0a16'], [0, '#ffcc00']]) { ctx.fillStyle = cor; ctx.fillRect(sx - m / 2 - q, sy - m * 1.5 - q, m + 2 * q, m * 3 + 2 * q); ctx.fillRect(sx - m * 1.5 - q, sy - m / 2 - q, m * 3 + 2 * q, m + 2 * q); } } }
             }
         }
 
@@ -2248,11 +2380,12 @@
             if (prox && prox.y >= GROUND_Y - 60 && robot.isGrounded && prox.x - robot.x < 80) {
                 robot.vy = robot.jumpPower;
                 robot.isGrounded = false;
+                mola.s = 0.28; mola.v = 0; levantarPoeira(5, robot.x + 14, 1.2);
             }
             robot.vy += robot.gravity * timeScale;
             robot.y += robot.vy * timeScale;
             const alturaChao = GROUND_Y - (robot.isDucking ? robot.duckHeight : robot.normalHeight);
-            if (robot.y >= alturaChao) { robot.y = alturaChao; robot.vy = 0; robot.isGrounded = true; }
+            if (robot.y >= alturaChao) { if (!robot.isGrounded) pousou(robot.vy, false); robot.y = alturaChao; robot.vy = 0; robot.isGrounded = true; }
             robot.height = robot.isDucking ? robot.duckHeight : robot.normalHeight;
             if (robot.isGrounded) {
                 robot.animationTimer += timeScale;
@@ -2274,32 +2407,38 @@
             ctx.setTransform(1, 0, 0, 1, 0, -camera.y);
             if (gameState === 'PLAYING') {
                 updatePlaying(timeScale);
-                drawPlaying();
+                atualizarJuice(timeScale, currentSpeed);
+                if (gameState === 'PLAYING') drawPlaying(); else desenharBatida(0);
             } else if (gameState === 'PAUSED') {
                 drawPlaying();
             } else if (gameState === 'HIT') {
-                desenharBatida();
+                desenharBatida(timeScale);
             } else if (gameState === 'START') {
                 atualizarCenaViva(timeScale);
+                atualizarJuice(timeScale, 5);
                 drawPlaying();
             }
             requestAnimationFrame(gameLoop);
         }
 
-        function jump() {
-            if (gameState === 'PLAYING' && robot.isGrounded) {
-                robot.vy = robot.jumpPower;
-                robot.isGrounded = false;
-                robot.isDucking = false;
-                playJumpPoing();
-            }
+        function jump(repetido) {
+            if (gameState !== 'PLAYING') return;
+            if (!robot.isGrounded) { if (!repetido) puloGuardado = 8; return; }      // guarda o pulo por uns 130 ms
+            puloGuardado = 0;
+            robot.vy = robot.jumpPower;
+            robot.isGrounded = false;
+            robot.isDucking = false;
+            mola.s = 0.28; mola.v = 0;
+            levantarPoeira(6, robot.x + 14, 1.3);
+            playJumpPoing();
         }
 
         function duck(isDucking) {
             if (gameState === 'PLAYING') {
                 robot.isDucking = isDucking;
-                if (isDucking && !robot.isGrounded) {
-                    robot.vy += 2;
+                if (isDucking) {
+                    puloGuardado = 0;
+                    if (!robot.isGrounded) robot.vy = Math.max(robot.vy, 16);     // no ar: cai rápido e já pousa abaixado
                 }
             }
         }
@@ -2331,15 +2470,18 @@
             resetGame();
             climaTempo = 0;   // cada partida começa de dia
             gameState = 'PLAYING';
+            musicaNormal();
+            levantarPoeira(12, robot.x + 10, 2.4);   // arrancada
+            mola.s = -0.2;
         }
 
-        function gameOver(jaTocouSom) {
-            if (!jaTocouSom) playCrashTrash();
+        function gameOver() {
             gameState = 'GAMEOVER';
             finalScoreVal.textContent = score;
             finalPigeonsVal.textContent = pigeonsCaptured;
             pauseOverlay.classList.remove('active');
             setScreen('game-over-screen');
+            tocar('derrota');
             saveScore(playerName, score);
             const salvarRemoto = () => { if (typeof window.salvarPontuacao === 'function') window.salvarPontuacao(playerName, score); };
             // nome de quem tem conta na PRISMO não pode ser usado por outra pessoa no ranking
@@ -2569,11 +2711,12 @@
                 return;
             }
 
+            if (gameState === 'HIT' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); pularFinal(); return; }
             if ((e.code === 'Space' || e.code === 'ArrowUp') && gameState === 'PLAYING') {
                 e.preventDefault();
-                jump();
+                jump(e.repeat);
             } else if ((e.code === 'ArrowDown' || e.code === 'KeyS') && gameState === 'PLAYING') {
-                duck(true);
+                if (!e.repeat) duck(true);
             } else if (e.code === 'Enter') {
                 if (gameState === 'GAMEOVER') restartBtn.click();
                 else if (gameState === 'PAUSED') resumeGame();
@@ -2586,92 +2729,49 @@
             }
         });
 
-        const TOUCH_SWIPE_THRESHOLD = 50;
-        const TOUCH_TAP_MAX_MS = 250;
-        let touchStartY = null;
-        let touchStartTime = 0;
-        let touchIsDucking = false;
-        let touchDidSlide = false;
-        let touchDidJump = false;
-
-        function resetTouchState() {
-            touchStartY = null;
-            touchStartTime = 0;
-            touchIsDucking = false;
-            touchDidSlide = false;
-            touchDidJump = false;
-        }
+        // Toque: o gato pula assim que o dedo encosta. São só 40 ms de espera para saber se a pessoa
+        // está começando a arrastar para baixo (abaixar) em vez de tocar (pular).
+        const ARRASTO = 22, ESPERA_MS = 40;
+        let dedo = null;
+        function pularPeloDedo() { if (dedo && !dedo.decidiu) { dedo.decidiu = true; clearTimeout(dedo.espera); jump(); } }
+        function pularFinal() { if (batida && performance.now() - batida.inicio > 950) { batida.pular = true; return true; } return false; }
 
         canvas.addEventListener('touchstart', (e) => {
+            if (gameState === 'HIT') { pularFinal(); e.preventDefault(); return; }
             if (gameState !== 'PLAYING') return;
-
-            touchStartY = e.touches[0].clientY;
-            touchStartTime = Date.now();
-            touchIsDucking = false;
-            touchDidSlide = false;
-            touchDidJump = false;
             e.preventDefault();
+            if (dedo) { if (dedo.abaixado) return; clearTimeout(dedo.espera); }       // segundo dedo também pula
+            const q = e.changedTouches[0];
+            dedo = { id: q.identifier, y: q.clientY, abaixado: false, decidiu: false };
+            dedo.espera = setTimeout(pularPeloDedo, ESPERA_MS);
         }, { passive: false });
 
         canvas.addEventListener('touchmove', (e) => {
-            if (gameState !== 'PLAYING' || touchStartY === null) return;
-
-            const deltaY = e.touches[0].clientY - touchStartY;
-
-            if (deltaY >= TOUCH_SWIPE_THRESHOLD) {
-                touchDidSlide = true;
-                if (!touchIsDucking) {
-                    touchIsDucking = true;
-                    duck(true);
-                }
-            } else if (deltaY <= -TOUCH_SWIPE_THRESHOLD) {
-                touchDidSlide = true;
-                if (touchIsDucking) {
-                    touchIsDucking = false;
-                    duck(false);
-                }
-                if (!touchDidJump) {
-                    touchDidJump = true;
-                    jump();
-                }
-            } else if (touchIsDucking) {
-                touchIsDucking = false;
-                duck(false);
-            }
-
+            if (gameState !== 'PLAYING' || !dedo) return;
             e.preventDefault();
+            const q = [...e.changedTouches].find(x => x.identifier === dedo.id);
+            if (!q) return;
+            const d = q.clientY - dedo.y;
+            if (!dedo.decidiu && d > 5) { dedo.decidiu = true; clearTimeout(dedo.espera); dedo.arrastando = true; }
+            else if (!dedo.decidiu && d < -8) pularPeloDedo();
+            if (d >= ARRASTO && !dedo.abaixado) { dedo.abaixado = true; duck(true); }
+            else if (d < ARRASTO / 2 && dedo.abaixado) { dedo.abaixado = false; duck(false); }
         }, { passive: false });
 
-        canvas.addEventListener('touchend', (e) => {
-            if (gameState !== 'PLAYING') {
-                resetTouchState();
-                return;
+        function soltarDedo(e, cancelado) {
+            if (!dedo) return;
+            const q = [...e.changedTouches].find(x => x.identifier === dedo.id);
+            if (!q) return;
+            if (gameState === 'PLAYING') {
+                if (dedo.abaixado) duck(false);
+                else if (dedo.arrastando && !cancelado && q.clientY - dedo.y < ARRASTO) jump();   // tremidinha do dedo: era um toque
+                else if (!cancelado) pularPeloDedo();
+                if (e.cancelable) e.preventDefault();
             }
-
-            const touchDuration = Date.now() - touchStartTime;
-            const endY = e.changedTouches[0].clientY;
-            const deltaY = touchStartY === null ? 0 : endY - touchStartY;
-
-            if (touchIsDucking) {
-                duck(false);
-            } else if (!touchDidJump) {
-                const isTap = touchDuration <= TOUCH_TAP_MAX_MS && Math.abs(deltaY) < TOUCH_SWIPE_THRESHOLD;
-                const isSwipeUp = deltaY <= -TOUCH_SWIPE_THRESHOLD;
-                if (isTap || isSwipeUp) {
-                    jump();
-                }
-            }
-
-            resetTouchState();
-            e.preventDefault();
-        }, { passive: false });
-
-        canvas.addEventListener('touchcancel', () => {
-            if (touchIsDucking && gameState === 'PLAYING') {
-                duck(false);
-            }
-            resetTouchState();
-        });
+            clearTimeout(dedo.espera); dedo = null;
+        }
+        canvas.addEventListener('touchend', (e) => soltarDedo(e, false), { passive: false });
+        canvas.addEventListener('touchcancel', (e) => soltarDedo(e, true));
 
         function bindButtonPlim(button, handler) {
             button.addEventListener('click', () => {
@@ -2686,6 +2786,7 @@
             setScreen('start-screen');
             resetGame();
             gameState = 'START';
+            musicaNormal();
             playStartCatMeowPurr();
         });
         bindButtonPlim(pauseBtn, pauseGame);
