@@ -1091,7 +1091,7 @@
             document.body.append(painel);
             setInterval(() => {
                 painel.innerText = 'música: ' + (musica.error ? 'erro ' + musica.error.code : musica.paused ? 'parada' : 'tocando ' + musica.currentTime.toFixed(1) + 's') + (erroMusica ? ' (' + erroMusica + ')' : '')
-                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 h';
+                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 i';
             }, 300);
         }
 
@@ -2285,20 +2285,22 @@
             requestAnimationFrame(gameLoop);
         }
 
-        function jump(repetido) {
+        function jump(repetido, calado) {
             if (gameState !== 'PLAYING') return;
             if (!robot.isGrounded) { if (!repetido) puloGuardado = 8; return; }      // guarda o pulo por uns 130 ms
             puloGuardado = 0;
+            clearTimeout(levantar);
             robot.vy = robot.jumpPower;
             robot.isGrounded = false;
             robot.isDucking = false;
             mola.s = 0.28; mola.v = 0;
             levantarPoeira(6, robot.x + 14, 1.3);
-            playJumpPoing();
+            if (!calado) playJumpPoing();
         }
 
         function duck(isDucking) {
             if (gameState === 'PLAYING') {
+                clearTimeout(levantar);
                 robot.isDucking = isDucking;
                 if (isDucking) {
                     puloGuardado = 0;
@@ -2315,8 +2317,7 @@
 
         // Dedo ou tecla podem ser soltos com o jogo parado: esquece o que estava apertado
         function soltarControles() {
-            if (dedo) clearTimeout(dedo.espera);
-            dedo = null; puloGuardado = 0;
+            esquecerDedo(); clearTimeout(levantar); puloGuardado = 0;
             robot.isDucking = false;
         }
 
@@ -2563,11 +2564,27 @@
             }
         });
 
-        // Toque: o gato pula assim que o dedo encosta. São só 40 ms de espera para saber se a pessoa
-        // está começando a arrastar para baixo (abaixar) em vez de tocar (pular).
-        const ARRASTO = 22, ESPERA_MS = 40;
-        let dedo = null;
-        function pularPeloDedo() { if (dedo && !dedo.decidiu) { dedo.decidiu = true; clearTimeout(dedo.espera); jump(); } }
+        // Toque: encostar pula, arrastar para baixo abaixa.
+        // Um dedo de verdade encosta, demora um pouco e só então desce (e o Android só avisa depois de uns 15 px).
+        // Por isso o jogo espera ESPERA_MS antes de decidir que é pulo, ou menos, se o dedo sair da tela antes.
+        // Se o dedo ainda estiver na tela, o som do pulo espera mais um pouco: abaixar nunca faz barulho.
+        const ARRASTO = 11, ESPERA_MS = 80, SOM_MS = 80;
+        const ABAIXADO_MIN_MS = 350;      // arrasto rapidinho também passa por baixo do drone inteiro
+        let dedo = null, levantar = null;
+        function esquecerDedo() { if (dedo) { clearTimeout(dedo.espera); clearTimeout(dedo.som); } dedo = null; }
+        function decidirPulo() {
+            if (!dedo || dedo.decidiu) return;
+            if (dedo.desceu > 3 && !dedo.adiou) { dedo.adiou = true; dedo.espera = setTimeout(decidirPulo, 40); return; }   // já está descendo: mais um instante
+            pularPeloDedo(false);
+        }
+        function pularPeloDedo(soltou) {
+            if (!dedo || dedo.decidiu) return;
+            dedo.decidiu = true; clearTimeout(dedo.espera);
+            if (soltou || !robot.isGrounded) { jump(); return; }
+            jump(false, true);
+            dedo.som = setTimeout(somDoPulo, SOM_MS); dedo.deveSom = true;
+        }
+        function somDoPulo() { if (dedo && dedo.deveSom) { dedo.deveSom = false; clearTimeout(dedo.som); playJumpPoing(); } }
         function pularFinal() { if (batida && performance.now() - batida.inicio > 950) batida.pular = true; }
 
         canvas.addEventListener('touchstart', (e) => {
@@ -2575,22 +2592,26 @@
             if (gameState !== 'PLAYING') return;
             e.preventDefault();
             if (dedo && e.touches.length === 1) soltarControles();                     // o aparelho não avisou que o dedo anterior saiu
-            if (dedo) { if (dedo.abaixado) return; clearTimeout(dedo.espera); }       // segundo dedo também pula
+            if (dedo) { if (dedo.abaixado) return; somDoPulo(); esquecerDedo(); }       // segundo dedo também pula
             const q = e.changedTouches[0];
-            dedo = { id: q.identifier, y: q.clientY, abaixado: false, decidiu: false };
-            dedo.espera = setTimeout(pularPeloDedo, ESPERA_MS);
+            dedo = { id: q.identifier, y: q.clientY, desceu: 0, abaixado: false, decidiu: false };
+            dedo.espera = setTimeout(decidirPulo, ESPERA_MS);
         }, { passive: false });
 
+        function moverDedo(q) {
+            const d = dedo.desceu = q.clientY - dedo.y;
+            if (d >= ARRASTO && !dedo.abaixado) {
+                dedo.decidiu = dedo.abaixado = true; dedo.deveSom = false; dedo.desceuEm = performance.now();
+                clearTimeout(dedo.espera); clearTimeout(dedo.som);
+                duck(true);
+            } else if (d < ARRASTO / 2 && dedo.abaixado) { dedo.abaixado = false; duck(false); }
+            else if (d < -8) pularPeloDedo(false);
+        }
         canvas.addEventListener('touchmove', (e) => {
             if (gameState !== 'PLAYING' || !dedo) return;
             e.preventDefault();
             const q = [...e.changedTouches].find(x => x.identifier === dedo.id);
-            if (!q) return;
-            const d = q.clientY - dedo.y;
-            if (!dedo.decidiu && d > 5) { dedo.decidiu = true; clearTimeout(dedo.espera); dedo.arrastando = true; }
-            else if (!dedo.decidiu && d < -8) pularPeloDedo();
-            if (d >= ARRASTO && !dedo.abaixado) { dedo.abaixado = true; duck(true); }
-            else if (d < ARRASTO / 2 && dedo.abaixado) { dedo.abaixado = false; duck(false); }
+            if (q) moverDedo(q);
         }, { passive: false });
 
         function soltarDedo(e, cancelado) {
@@ -2598,12 +2619,12 @@
             const q = [...e.changedTouches].find(x => x.identifier === dedo.id);
             if (!q) return;
             if (gameState === 'PLAYING') {
-                if (dedo.abaixado) duck(false);
-                else if (dedo.arrastando && !cancelado && q.clientY - dedo.y < ARRASTO) jump();   // tremidinha do dedo: era um toque
-                else if (!cancelado) pularPeloDedo();
+                if (!cancelado) moverDedo(q);         // arrasto tão rápido que só apareceu na hora de soltar
+                if (dedo.abaixado) levantar = setTimeout(() => duck(false), Math.max(0, ABAIXADO_MIN_MS - (performance.now() - dedo.desceuEm)));
+                else if (!cancelado) { somDoPulo(); pularPeloDedo(true); }
                 if (e.cancelable) e.preventDefault();
             }
-            clearTimeout(dedo.espera); dedo = null;
+            esquecerDedo();
         }
         canvas.addEventListener('touchend', (e) => soltarDedo(e, false), { passive: false });
         canvas.addEventListener('touchcancel', (e) => soltarDedo(e, true));
