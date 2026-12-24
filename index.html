@@ -1239,7 +1239,7 @@
             document.body.append(painel);
             setInterval(() => {
                 painel.innerText = 'música: ' + (musica.error ? 'erro ' + musica.error.code : musica.paused ? 'parada' : 'tocando ' + musica.currentTime.toFixed(1) + 's') + (erroMusica ? ' (' + erroMusica + ')' : '')
-                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 b';
+                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 c';
             }, 300);
         }
 
@@ -1887,12 +1887,6 @@
 
             // rua
             const co = Math.floor(s) % RUA; for (let x = -co; x < CL; x += RUA) dois(dia.chao, noite.chao, x, CHAO);
-            if (sol > 0) { g.fillStyle = '#7c1820'; g.globalAlpha = sol; for (let y = 8; y < 108; y += 5) { const l = 40 * (1 - y / 150); g.fillRect(Math.round(186 - l + Math.sin(T * 1.6 + y) * 5), CHAO + y, Math.round(l * 2), 2); } g.globalAlpha = 1; }
-            if (k > 0.3) {                                              // reflexo dos postes no asfalto molhado
-                const luz = entre(0.3, 0.9, k), po = Math.floor(s * 0.7) % CALCADA; g.fillStyle = '#d9a24a';
-                for (let x = -po; x < CL; x += CALCADA) for (const p of POSTES) { const cx = x + p + 27; if (cx < -20 || cx > CL + 20) continue; for (let y = 6; y < 112; y += 4) { const l = 17 * (1 - y / 170); g.globalAlpha = luz * (1 - y / 125); g.fillRect(Math.round(cx - l + Math.sin(T * 3 + y * 1.7) * 3), CHAO + y, Math.round(l * 2), 2); } }
-                g.globalAlpha = 1;
-            }
             // trânsito na rua, abaixo da calçada: nunca encosta no caminho do gato
             CARROS.forEach(c => {
                 const v = 900 + c.folga; let x = (c.x - s * 1 - T * c.vel) % v; if (x < 0) x += v; x -= 140; if (x > CL) return;
