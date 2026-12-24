@@ -12,7 +12,6 @@
             --bg-color: #fff2df;
             --fg-color: #0a0a16;
             --accent-red: #fd0e45;
-            --accent-pink: #fe5a8f;
             --dark-blue: #272938;
             --dark-red: #8c0013;
             --off-white: #f5fbff;
@@ -54,7 +53,6 @@
             width: min(100vw, calc(100dvh * 3 / 4));
             height: min(100dvh, calc(100vw * 4 / 3));
             flex-shrink: 0;
-            background-color: var(--bg-color);
             box-shadow: 0 0 40px rgba(10, 10, 22, 0.4);
             image-rendering: pixelated;
             border: 4px solid var(--fg-color);
@@ -82,7 +80,6 @@
             justify-content: center;
             align-items: center;
             pointer-events: auto;
-            background-color: rgba(255, 242, 223, 0.9);
             padding: 20px;
             z-index: 10;
         }
@@ -97,7 +94,6 @@
             touch-action: pan-y;
             padding: 0;
             align-items: stretch;
-            background-color: transparent;
         }
 
         /* Cena viva: o topo fica transparente e mostra o jogo rodando no canvas, com o nome por cima */
@@ -128,9 +124,6 @@
             text-shadow: 2px 0 #0a0a16, -2px 0 #0a0a16, 0 2px #0a0a16, 0 -2px #0a0a16, 2px 2px #0a0a16, -2px 2px #0a0a16, 2px -2px #0a0a16, -2px -2px #0a0a16;
         }
         #start-screen .start-screen-main {
-            background: var(--bg-color);
-            border-top: 6px solid var(--fg-color);
-            padding-top: 26px;
             flex: 1 0 auto;
         }
 
@@ -142,30 +135,7 @@
             padding: 20px 20px 0;
         }
 
-        .start-hero {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            margin-bottom: 8px;
-        }
-
-        #start-cat-canvas {
-            width: 80px;
-            height: 84px;
-            image-rendering: pixelated;
-            margin-bottom: 16px;
-        }
-
-        .start-hero h1 {
-            margin-bottom: 16px;
-        }
-
-        .start-hero .subtitle {
-            margin-bottom: 28px;
-        }
-
         #hud-screen {
-            background-color: transparent;
             justify-content: flex-start;
             pointer-events: none;
             z-index: 5;
@@ -207,9 +177,6 @@
             flex-shrink: 0;
             width: 44px;
             height: 44px;
-            background-color: var(--off-white);
-            border: 4px solid var(--fg-color);
-            box-shadow: 3px 3px 0 var(--fg-color);
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -252,7 +219,6 @@
             justify-content: center;
             align-items: center;
             gap: 30px;
-            background-color: rgba(255, 242, 223, 0.92);
             z-index: 20;
             pointer-events: auto;
         }
@@ -263,7 +229,6 @@
 
         #pause-overlay h2 {
             font-size: 44px;
-            color: var(--fg-color);
         }
 
         h1 {
@@ -271,22 +236,15 @@
             margin-bottom: 20px;
             text-align: center;
             line-height: 1.5;
-            color: var(--fg-color);
         }
 
         .subtitle {
-            font-size: 22px;
-            line-height: 1.8;
-            text-align: center;
             max-width: 420px;
-            margin-bottom: 32px;
-            color: var(--dark-red);
         }
 
         h2 {
             font-size: 38px;
             margin-bottom: 20px;
-            color: var(--dark-red);
         }
 
         .input-group {
@@ -298,9 +256,6 @@
         }
 
         input[type="text"] {
-            background-color: var(--off-white);
-            border: 4px solid var(--fg-color);
-            color: var(--fg-color);
             font-family: inherit;
             font-size: 32px;
             padding: 10px;
@@ -309,34 +264,16 @@
             outline: none;
         }
 
-        input[type="text"]:focus {
-            border-color: var(--accent-red);
-        }
-
         input[type="text"]::placeholder {
             color: rgba(10, 10, 22, 0.4);
         }
 
         .btn {
-            background-color: var(--accent-red);
-            color: var(--off-white);
-            border: 4px solid var(--fg-color);
             padding: 15px 30px;
             font-family: inherit;
             font-size: 30px;
             cursor: pointer;
             transition: all 0.1s;
-            box-shadow: 4px 4px 0 var(--fg-color);
-        }
-
-        .btn:hover {
-            background-color: var(--fg-color);
-            color: var(--off-white);
-        }
-
-        .btn:active {
-            transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0 var(--fg-color);
         }
 
         .leaderboard-container {
@@ -344,18 +281,11 @@
             width: 90%;
             max-width: 400px;
             text-align: center;
-            background-color: var(--off-white);
-            border: 4px solid var(--fg-color);
-            padding: 15px;
-            border-radius: 8px;
-            box-shadow: 4px 4px 0 var(--dark-blue);
         }
 
         #leaderboard-list {
             list-style: none;
             text-align: left;
-            max-height: 140px;
-            overflow-y: auto;
         }
 
         #leaderboard-list li {
@@ -363,10 +293,7 @@
             grid-template-columns: 1fr auto;
             gap: 12px;
             align-items: center;
-            margin-bottom: 10px;
             font-size: 22px;
-            border-bottom: 2px dashed var(--dark-blue);
-            padding-bottom: 5px;
         }
 
         #leaderboard-list li.empty-row {
@@ -380,21 +307,14 @@
         }
 
         .scrap-container {
-            margin-top: 24px;
             width: 100%;
-            max-width: none;
-            background-color: #E9E3D9;
-            border: none;
-            border-radius: 0;
             padding: 24px 20px 32px;
-            box-shadow: none;
         }
 
         .scrap-title {
             font-size: 22px;
             line-height: 1.8;
             text-align: center;
-            color: var(--fg-color);
             margin-bottom: 8px;
         }
 
@@ -402,7 +322,6 @@
             font-size: 17px;
             line-height: 1.7;
             text-align: center;
-            color: rgba(10, 10, 22, 0.65);
             margin-bottom: 18px;
         }
 
@@ -421,9 +340,6 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            background-color: var(--off-white);
-            border: 3px solid var(--fg-color);
-            border-radius: 18px;
             padding: 10px 16px;
             min-height: 44px;
         }
@@ -436,9 +352,7 @@
         }
 
         .scrap-field label {
-            font-size: 20px;
             line-height: 1.4;
-            color: var(--fg-color);
             flex-shrink: 0;
         }
 
@@ -448,7 +362,6 @@
             width: 100%;
             border: none;
             background: transparent;
-            color: var(--fg-color);
             font-family: inherit;
             font-size: 20px;
             line-height: 1.6;
@@ -463,44 +376,23 @@
             margin-top: 2px;
         }
 
-        .scrap-field input::placeholder,
-        .scrap-field textarea::placeholder {
-            color: rgba(10, 10, 22, 0.35);
-        }
-
         .scrap-char-count {
             font-size: 17px;
             line-height: 1;
-            color: rgba(10, 10, 22, 0.55);
             flex-shrink: 0;
             align-self: flex-end;
         }
 
         .scrap-send-btn {
             align-self: flex-end;
-            background-color: var(--off-white);
-            color: var(--fg-color);
-            border: 3px solid var(--fg-color);
             padding: 10px 18px;
             font-family: inherit;
             font-size: 20px;
             cursor: pointer;
-            box-shadow: 3px 3px 0 var(--fg-color);
             transition: transform 0.1s, background-color 0.1s, color 0.1s;
         }
 
-        .scrap-send-btn:hover:not(:disabled) {
-            background-color: var(--fg-color);
-            color: var(--off-white);
-        }
-
-        .scrap-send-btn:active:not(:disabled) {
-            transform: translate(2px, 2px);
-            box-shadow: 1px 1px 0 var(--fg-color);
-        }
-
         .scrap-send-btn:disabled {
-            opacity: 0.45;
             cursor: not-allowed;
         }
 
@@ -511,26 +403,18 @@
             min-height: 12px;
             margin-top: -6px;
             margin-bottom: 6px;
-            color: var(--dark-red);
-        }
-
-        .scrap-status.success {
-            color: var(--fg-color);
         }
 
         .scrap-list {
             display: flex;
             flex-direction: column;
             gap: 0;
-            max-height: 520px;
-            overflow-y: auto;
             width: 100%;
             padding: 0 12px;
         }
 
         .scrap-entry {
             padding: 14px 4px;
-            border-bottom: 2px dashed var(--fg-color);
         }
 
         .scrap-entry:last-child {
@@ -540,45 +424,38 @@
         .scrap-entry-name {
             font-size: 20px;
             line-height: 1.6;
-            color: var(--dark-red);
             text-transform: uppercase;
         }
 
         .scrap-entry-time {
             font-size: 18px;
             line-height: 1.6;
-            color: var(--fg-color);
             margin-bottom: 6px;
         }
 
         .scrap-entry-message {
             font-size: 20px;
             line-height: 1.8;
-            color: var(--fg-color);
             text-transform: uppercase;
             word-break: break-word;
-            margin: 0;
         }
 
         .scrap-empty {
             font-size: 20px;
             line-height: 1.8;
             text-align: center;
-            color: rgba(10, 10, 22, 0.55);
             padding: 12px 8px;
         }
 
         .final-score {
             font-size: 38px;
             margin-bottom: 16px;
-            color: var(--accent-red);
             animation: bounce 1s infinite alternate;
         }
 
         .final-pigeons {
             font-size: 26px;
             margin-bottom: 40px;
-            color: var(--dark-red);
         }
 
         @keyframes bounce {
@@ -608,8 +485,6 @@
                 width: 100vw;
                 width: 100dvw;
                 height: 100dvh;
-                max-width: none;
-                max-height: none;
                 border: none;
                 border-radius: 0;
                 box-shadow: none;
@@ -636,20 +511,12 @@
                 padding: 16px;
             }
 
-            #start-screen {
-                padding: 0;
-            }
-
             .start-screen-main {
                 padding: 16px 16px 0;
             }
 
             .scrap-container {
                 padding: 20px 16px 28px;
-            }
-
-            .scrap-title {
-                font-size: 22px;
             }
 
             .scrap-disclaimer {
@@ -672,12 +539,9 @@
                 font-size: 18px;
             }
 
-            .scrap-list {
-                max-height: 420px;
-            }
         }
-        .rodape-prismo { margin: 18px auto 6px; text-align: center; font-family: inherit; font-size: 22px !important; line-height: 1.8; color: inherit; position: relative; }
-    .rodape-prismo a { color: inherit; text-decoration: underline; }
+        .rodape-prismo { text-align: center; font-size: 22px !important; line-height: 1.8; position: relative; }
+    .rodape-prismo a { color: inherit; }
         /* Jersey 10 só tem um peso: evita negrito falso, que borra os pixels */
         * { font-synthesis: none; }
             label { font-size: 22px !important; }
@@ -695,37 +559,35 @@
 
         /* ===== CORES DO JOGO =====
            Mesmas cores do cenário: asfalto, névoa e o vermelho do sol. Quando anoitece no jogo, a tela anoitece junto. */
-        #game-container { --painel: #1f2024; --painel2: #292a2f; --caixa: #35363c; --texto: #f3ece0; --apagado: #aaa59d; --linha: #4b4c53; --vermelho: #c81e2b; --vermelho2: #7c0c14; background: var(--painel); border-color: #0a0a16; }
+        #game-container { --painel: #1f2024; --painel2: #292a2f; --caixa: #35363c; --texto: #f3ece0; --apagado: #aaa59d; --linha: #4b4c53; --vermelho: #c81e2b; --vermelho2: #7c0c14; background: var(--painel); }
         #game-container.noite { --painel: #17232b; --painel2: #1e2e38; --caixa: #2a3f4a; --apagado: #9fb5b8; --linha: #3f5661; }
         body { background: #101114; }
-        #start-screen .start-screen-main { background: var(--painel); border-top: 0; padding-top: 24px; padding-bottom: 30px; transition: background-color 2s; }
-        .scrap-container { background: var(--painel2); margin-top: 0; transition: background-color 2s; }
+        #start-screen .start-screen-main { background: var(--painel); padding-top: 24px; padding-bottom: 30px; transition: background-color 2s; }
+        .scrap-container { background: var(--painel2); transition: background-color 2s; }
         #start-screen label, .scrap-title, .scrap-field label, .scrap-entry-message, .rodape-prismo, .scrap-status.success { color: var(--texto); }
-        .rodape-prismo { margin: 0; padding: 14px 0 18px; background: var(--painel2); }
+        .rodape-prismo { padding: 14px 0 18px; background: var(--painel2); }
         #player-name { background: var(--texto); border: 0; color: #0a0a16; }
         #player-name:focus { box-shadow: 0 0 0 4px var(--vermelho); }
         .btn, .scrap-send-btn { background: var(--vermelho); color: #fff6e6; border: 0; box-shadow: 0 5px 0 var(--vermelho2); }
         .btn:hover, .scrap-send-btn:hover:not(:disabled) { background: #e2424b; color: #fff6e6; }
         .btn:active, .scrap-send-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--vermelho2); }
         .btn:focus-visible, .scrap-send-btn:focus-visible, .pause-btn:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; }
-        .leaderboard-container { background: var(--caixa); border: 0; border-radius: 0; box-shadow: none; padding: 18px 16px 10px; transition: background-color 2s; }
+        .leaderboard-container { background: var(--caixa); padding: 18px 16px 10px; transition: background-color 2s; }
         .leaderboard-container h2 { color: var(--texto); margin-bottom: 10px; }
-        #leaderboard-list { max-height: none; overflow: visible; }
-        #leaderboard-list li { color: var(--texto); margin: 0; padding: 7px 8px; line-height: 1.25; border-bottom: 2px solid var(--linha); }
+        #leaderboard-list li { color: var(--texto); padding: 7px 8px; line-height: 1.25; border-bottom: 2px solid var(--linha); }
         #leaderboard-list li:last-child { border-bottom: 0; }
         #leaderboard-list li:first-child:not(.empty-row) { background: var(--vermelho); border-bottom: 0; }
         .scrap-disclaimer, .scrap-entry-time, .scrap-empty, .scrap-char-count { color: var(--apagado); }
-        .scrap-field { background: var(--caixa); border: 0; border-radius: 0; }
+        .scrap-field { background: var(--caixa); }
         .scrap-field:focus-within { box-shadow: 0 0 0 3px var(--vermelho); }
         .scrap-field input, .scrap-field textarea { color: var(--texto); }
-        .scrap-field input[type="text"] { background: transparent; border: 0; }
         .scrap-field input::placeholder, .scrap-field textarea::placeholder { color: var(--apagado); }
-        .scrap-send-btn:disabled { opacity: 1; background: var(--caixa); color: var(--apagado); box-shadow: none; }
+        .scrap-send-btn:disabled { background: var(--caixa); color: var(--apagado); box-shadow: none; }
         .scrap-entry { border-bottom: 2px solid var(--linha); }
         .scrap-entry-name { color: #ff8a86; }
         .scrap-status { color: #ff8a86; }
         /* a altura do mural é calculada no código: cabem 10 recados, o resto aparece rolando */
-        .scrap-list { max-height: none; overflow-y: auto; }
+        .scrap-list { overflow-y: auto; }
         #pause-overlay, #game-over-screen { background: rgba(20, 21, 25, 0.9); }
         #pause-overlay h2, #game-over-screen h1 { color: var(--texto); }
         .final-score { color: #ff6a5e; } .final-pigeons { color: var(--texto); }
@@ -747,8 +609,6 @@
                 </div>
 
                 <div class="start-screen-main">
-                <canvas id="start-cat-canvas" width="80" height="84" aria-hidden="true" style="display:none"></canvas>
-
                 <div class="input-group">
                     <label for="player-name">Nome</label>
                     <input type="text" id="player-name" maxlength="10" placeholder="PLAYER">
@@ -821,7 +681,7 @@
     <script>
         (function initFirebase() {
             if (typeof firebase === 'undefined') {
-                console.error('[Robot Runner] SDK do Firebase não carregou. Verifique sua conexão.');
+                console.error('[Cat Robot] SDK do Firebase não carregou. Verifique sua conexão.');
                 return;
             }
 
@@ -840,17 +700,16 @@
                 firebase.initializeApp(firebaseConfig);
             } catch (error) {
                 if (!/already exists/i.test(error.message)) {
-                    console.error('[Robot Runner] Erro ao iniciar Firebase:', error);
+                    console.error('[Cat Robot] Erro ao iniciar Firebase:', error);
                     return;
                 }
             }
 
             const database = firebase.database();
-            window.robotRunnerDatabase = database;
             const SCRAP_LIST_LIMIT = 100;
 
             database.ref('.info/connected').on('value', (snapshot) => {
-                console.log('[Robot Runner] Firebase conectado:', snapshot.val() === true);
+                window.firebaseConectado = snapshot.val() === true;
             });
 
             window.salvarPontuacao = function(nomeJogador, pontos) {
@@ -859,10 +718,9 @@
                     pontuacao: Number(pontos),
                     data: new Date().toISOString()
                 }).then(() => {
-                    console.log('[Robot Runner] Pontuação salva no Firebase');
                     window.carregarRankingFirebase();
                 }).catch((error) => {
-                    console.error('[Robot Runner] Erro ao salvar pontuação:', error.code, error.message);
+                    console.error('[Cat Robot] Erro ao salvar pontuação:', error.code, error.message);
                 });
             };
 
@@ -901,7 +759,7 @@
                         `;
                     });
                 }).catch((error) => {
-                    console.error('[Robot Runner] Erro ao ler ranking:', error.code, error.message);
+                    console.error('[Cat Robot] Erro ao ler ranking:', error.code, error.message);
                 });
             };
 
@@ -910,17 +768,11 @@
                     nome: String(scrap.nome).slice(0, 15),
                     mensagem: String(scrap.mensagem).slice(0, 75),
                     data: new Date().toISOString()
-                }).then((ref) => {
-                    console.log('[Robot Runner] Scrap salvo:', ref.key);
-                    return ref;
-                }).catch((error) => {
-                    console.error('[Robot Runner] Erro ao salvar scrap:', error.code, error.message);
-                    throw error;
                 });
             };
 
             window.iniciarListenerScraps = function() {
-                database.ref('scraps/').on('value', (snapshot) => {
+                database.ref('scraps/').limitToLast(SCRAP_LIST_LIMIT).on('value', (snapshot) => {
                     const lista = [];
                     snapshot.forEach((childSnapshot) => {
                         const scrap = childSnapshot.val();
@@ -928,24 +780,18 @@
                             lista.push(scrap);
                         }
                     });
-                    lista.sort((a, b) => new Date(b.data) - new Date(a.data));
-                    if (typeof window.atualizarListaScraps === 'function') {
-                        window.atualizarListaScraps(lista.slice(0, SCRAP_LIST_LIMIT));
-                    }
+                    lista.sort((a, b) => (Date.parse(b.data) || 0) - (Date.parse(a.data) || 0));
+                    window.atualizarListaScraps(lista);
                 }, (error) => {
-                    console.error('[Robot Runner] Listener scraps falhou:', error.code, error.message);
+                    console.error('[Cat Robot] Listener scraps falhou:', error.code, error.message);
                 });
             };
 
             window.addEventListener('load', () => {
-                window.carregarRankingFirebase();
-                if (typeof window.iniciarListenerScraps === 'function') {
-                    window.iniciarListenerScraps();
-                }
+                window.iniciarListenerScraps();
             });
 
             window.firebaseReady = true;
-            console.log('[Robot Runner] Firebase pronto — ranking + scraps v3');
         })();
     </script>
 
@@ -953,8 +799,6 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const cenaTopo = document.querySelector('.cena-topo');
-        const startCatCanvas = document.getElementById('start-cat-canvas');
-        const startCatCtx = startCatCanvas.getContext('2d');
 
         const playerNameInput = document.getElementById('player-name');
         const startBtn = document.getElementById('start-btn');
@@ -978,7 +822,6 @@
         const scrapStatus = document.getElementById('scrap-status');
 
         const SCRAP_MAX_LENGTH = 75;
-        const SCRAP_LIST_LIMIT = 100;
         let scraps = [];
 
         // ===================== SOM (sempre ligado, sem botão) =====================
@@ -1248,7 +1091,7 @@
             document.body.append(painel);
             setInterval(() => {
                 painel.innerText = 'música: ' + (musica.error ? 'erro ' + musica.error.code : musica.paused ? 'parada' : 'tocando ' + musica.currentTime.toFixed(1) + 's') + (erroMusica ? ' (' + erroMusica + ')' : '')
-                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 g';
+                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 h';
             }, 300);
         }
 
@@ -1264,33 +1107,10 @@
             '#ffcc00'
         ];
 
-        const BG_COLOR = PALETTE[6];
-        const FG_COLOR = PALETTE[1];
-        const CITY_DARK = PALETTE[2];
-        const CITY_LIGHT = PALETTE[5];
         const CANVAS_WIDTH = 600;
         const GROUND_Y = 800;
         const CAT_SCALE = 4;
         const LEADERBOARD_KEY = 'robotRunnerLeaderboard';
-        const START_CAT_SCALE = 5;
-
-        const sprStartCatSitting = [
-            [0,0,0,0,0,0,0,0,0,0,0,0,1,0],
-            [0,0,0,0,0,0,0,0,0,0,0,1,1,0],
-            [0,0,0,0,0,0,0,0,0,0,1,1,1,0],
-            [0,0,0,1,1,0,0,1,1,0,0,0,0,0],
-            [0,0,1,1,4,4,1,1,4,4,1,1,0,0],
-            [0,1,1,1,1,1,1,1,1,1,1,1,0,0],
-            [0,1,1,8,8,8,1,8,8,8,1,1,0,0],
-            [0,1,1,8,5,8,1,8,5,8,1,1,0,0],
-            [0,1,1,8,1,8,1,8,1,8,1,1,0,0],
-            [0,1,1,1,1,4,1,1,1,1,1,1,0,0],
-            [0,0,1,1,1,1,1,1,1,1,1,0,0,0],
-            [0,0,1,1,2,2,1,1,2,2,1,1,0,0],
-            [0,0,1,1,2,2,1,1,2,2,1,1,0,0],
-            [0,0,1,1,1,1,1,1,1,1,1,1,0,0],
-            [0,0,0,1,1,0,1,1,0,1,1,0,0,0]
-        ];
 
         const sprCatRun1 = [
             [0,0,0,0,0,0,0,0,0,0,0,0],
@@ -1335,51 +1155,6 @@
             [1,1,1,1,1,1,1,1,1,1,1,1],
             [0,0,1,1,1,1,1,1,1,1,1,0],
             [0,0,0,1,1,1,1,1,1,1,0,0]
-        ];
-
-        const sprMonitor = [
-            [0,0,1,1,1,1,1,1,1,0,0,0],
-            [0,1,6,6,6,6,6,6,6,1,0,0],
-            [1,6,1,1,1,1,1,1,6,6,1,0],
-            [1,6,1,2,2,2,5,1,6,6,1,0],
-            [1,6,1,4,4,2,2,1,6,6,1,0],
-            [1,6,1,2,2,2,2,1,6,6,1,0],
-            [1,6,1,1,1,1,1,1,6,6,1,0],
-            [1,6,6,6,6,6,6,6,6,1,0,0],
-            [0,1,6,1,1,6,4,6,6,1,0,0],
-            [1,6,6,6,6,6,6,6,6,6,1,0],
-            [1,6,1,6,6,6,6,1,6,6,1,0],
-            [0,1,1,1,1,1,1,1,1,1,0,0]
-        ];
-
-        const sprRobotObs = [
-            [0,0,0,1,1,1,1,1,1,0,0,0],
-            [0,0,1,5,5,5,5,5,5,1,0,0],
-            [0,1,1,1,1,1,1,1,5,1,0,0],
-            [1,5,1,8,8,1,8,8,1,5,1,0],
-            [1,1,1,1,1,1,1,1,1,1,1,0],
-            [0,0,1,5,5,5,5,5,5,1,0,0],
-            [0,0,0,1,1,1,1,1,1,0,0,0],
-            [0,0,0,1,6,6,6,6,1,0,0,0],
-            [0,1,1,6,6,6,6,6,1,1,0,0],
-            [0,0,0,1,6,6,6,6,1,0,0,0],
-            [0,0,0,1,6,1,1,6,1,0,0,0],
-            [0,0,0,1,1,0,0,1,1,0,0,0]
-        ];
-
-        const sprDrone = [
-            [0,0,0,1,1,1,1,1,1,0,0,0],
-            [0,0,1,5,5,5,5,5,5,1,0,0],
-            [0,1,5,2,2,2,2,5,5,5,1,0],
-            [1,1,1,1,1,1,1,1,1,1,1,1],
-            [1,2,7,2,2,4,2,2,7,2,2,1],
-            [0,1,1,1,1,1,1,1,1,1,1,0],
-            [0,0,1,0,0,1,1,0,0,1,0,0],
-            [0,1,1,0,0,1,1,0,0,1,1,0],
-            [0,0,0,0,0,0,0,0,0,0,0,0],
-            [0,0,0,0,0,0,0,0,0,0,0,0],
-            [0,0,0,0,0,0,0,0,0,0,0,0],
-            [0,0,0,0,0,0,0,0,0,0,0,0]
         ];
 
         const sprPigeon = [
@@ -1539,15 +1314,6 @@
 
         function drawSprite(sprite, x, y, scale) {
             drawSpriteWithPalette(sprite, ctx, x, y, scale, PALETTE);
-        }
-
-        function drawStartCat() {
-            startCatCtx.clearRect(0, 0, startCatCanvas.width, startCatCanvas.height);
-            const spriteWidth = sprStartCatSitting[0].length * START_CAT_SCALE;
-            const spriteHeight = sprStartCatSitting.length * START_CAT_SCALE;
-            const offsetX = (startCatCanvas.width - spriteWidth) / 2;
-            const offsetY = (startCatCanvas.height - spriteHeight) / 2;
-            drawSpriteWithPalette(sprStartCatSitting, startCatCtx, offsetX, offsetY, START_CAT_SCALE, PALETTE);
         }
 
         // ===================== CENÁRIO =====================
@@ -1956,8 +1722,6 @@
         let placarClaro = false;
         const CARROS = [{ tipo: 'carro', x: 520, y: 30, vel: 55, folga: 420 }, { tipo: 'onibus', x: 1150, y: 26, vel: 55, folga: 420 }, { tipo: 'taxi', x: 760, y: 74, vel: 88, folga: 260 }];
 
-        function drawGround() { /* a rua já é desenhada junto com o cenário */ }
-
         // ===================== JUICE =====================
         // Só efeito visual e sonoro: nada aqui muda a física, a velocidade nem a área de colisão.
         const poucoMovimento = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2132,11 +1896,11 @@
             robot.animationTimer = 0;
             nextPigeonScoreTarget = 150;
             pombaNaVez = false; trechoLivre = 0;
-            poeira = []; textos = []; mola.s = mola.v = 0; puloGuardado = 0; ultimoQuase = -999; proximoMarco = 500; recordeBatido = false;
+            poeira = []; textos = []; mola.s = mola.v = 0; ultimoQuase = -999; proximoMarco = 500; recordeBatido = false;
             recordeDoAparelho = 0;
             try { recordeDoAparelho = Math.max(0, ...JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || '[]').map(e => Number(e.score) || 0)); } catch (e) { /* sem armazenamento */ }
 
-            robot.isDucking = false;
+            soltarControles();
             robot.height = robot.normalHeight;
             robot.y = GROUND_Y - robot.height;
             robot.vy = 0;
@@ -2169,7 +1933,6 @@
                 y: yPos,
                 width,
                 height,
-                sprite,
                 quadros,
                 fase: Math.random() * 20
             });
@@ -2328,7 +2091,6 @@
 
         function drawPlaying() {
             drawStaticBackground();
-            drawGround();
 
             let activeSprite = robot.runFrame === 0 ? sprCatRun1 : sprCatRun2;
             if (robot.isDucking && robot.isGrounded) {
@@ -2342,9 +2104,7 @@
             desenharGato(activeSprite, robot.x, drawY);
 
             for (const obs of obstacles) {
-                if (obs === inimigoQueAcertou && Math.floor(performance.now() / 90) % 2) continue;   // pisca quando acerta
-                const q = obs.quadros ? obs.quadros[Math.floor((frames + obs.fase) / 14) % 2] : obs.sprite;
-                drawSprite(q, obs.x, obs.y, CAT_SCALE);
+                drawSprite(obs.quadros[Math.floor((frames + obs.fase) / 14) % 2], obs.x, obs.y, CAT_SCALE);
             }
 
             for (const pigeon of pigeons) {
@@ -2366,7 +2126,7 @@
         function comecarBatida(obs) {
             inimigoQueAcertou = obs;
             const topo = robot.isGrounded ? GROUND_Y - 48 : robot.y;
-            batida = { inicio: performance.now(), x: robot.x, y: topo, sprite: robot.isDucking && robot.isGrounded ? sprCatDuck1 : sprCatRun1, vel: currentSpeed, fez: {}, estrelas: [] };
+            batida = { inicio: performance.now(), x: robot.x, y: topo, sprite: robot.isDucking && robot.isGrounded ? sprCatDuck1 : sprCatRun1, vel: currentSpeed, fez: {} };
             batida.px = (robot.x + 38 + obs.x + 10) / 2; batida.py = Math.max(topo + 24, obs.y + 14);
             gameState = 'HIT';
             tocar('impacto'); vibrar([45, 30, 70]); frearMusica();
@@ -2553,9 +2313,18 @@
             gameContainer.dataset.tela = screenId;
         }
 
+        // Dedo ou tecla podem ser soltos com o jogo parado: esquece o que estava apertado
+        function soltarControles() {
+            if (dedo) clearTimeout(dedo.espera);
+            dedo = null; puloGuardado = 0;
+            robot.isDucking = false;
+        }
+
         function pauseGame() {
             if (gameState !== 'PLAYING') return;
             gameState = 'PAUSED';
+            soltarControles();
+            pauseBtn.blur();        // senão o Enter que tira da pausa aperta o botão de pausar de novo
             pauseOverlay.classList.add('active');
         }
 
@@ -2590,7 +2359,7 @@
             saveScore(playerName, score);
             const salvarRemoto = () => { if (typeof window.salvarPontuacao === 'function') window.salvarPontuacao(playerName, score); };
             // nome de quem tem conta na PRISMO não pode ser usado por outra pessoa no ranking
-            if (window.PRISMO_NOMES) window.PRISMO_NOMES.checar(playerName).then(r => { if (r.livre) salvarRemoto(); else window.PRISMO_NOMES.avisar(); });
+            if (window.PRISMO_NOMES) window.PRISMO_NOMES.checar(playerName).then(r => { if (r.livre) salvarRemoto(); else window.PRISMO_NOMES.avisar(); }, salvarRemoto);
             else salvarRemoto();
         }
 
@@ -2604,7 +2373,7 @@
         }
 
         function escapeHtml(text) {
-            return text
+            return String(text ?? '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -2614,6 +2383,7 @@
 
         function formatScrapTime(date) {
             const d = date instanceof Date ? date : new Date(date);
+            if (isNaN(d)) return '';
             const hh = String(d.getHours()).padStart(2, '0');
             const mm = String(d.getMinutes()).padStart(2, '0');
             return `${hh}:${mm}`;
@@ -2627,7 +2397,7 @@
                 return;
             }
 
-            scraps.slice(0, SCRAP_LIST_LIMIT).forEach((scrap) => {
+            scraps.forEach((scrap) => {
                 const entry = document.createElement('article');
                 entry.className = 'scrap-entry';
                 entry.innerHTML = `
@@ -2660,83 +2430,42 @@
         }
 
         function setScrapStatus(message, type = 'error') {
-            if (!scrapStatus) return;
             scrapStatus.textContent = message;
             scrapStatus.classList.toggle('success', type === 'success');
         }
 
-        function aguardarFirebase(ms) {
-            return new Promise((resolve) => {
-                const limite = Date.now() + ms;
-
-                function verificar() {
-                    if (window.firebaseReady || (typeof firebase !== 'undefined' && firebase.apps.length > 0)) {
-                        resolve(true);
-                        return;
-                    }
-                    if (Date.now() >= limite) {
-                        resolve(false);
-                        return;
-                    }
-                    setTimeout(verificar, 50);
-                }
-
-                verificar();
-            });
+        // Espera a conexão por alguns segundos. Sem internet é melhor avisar do que deixar o recado preso no "Enviando..."
+        async function esperarConexao(ms) {
+            const limite = Date.now() + ms;
+            while (!window.firebaseConectado && Date.now() < limite) await new Promise(r => setTimeout(r, 100));
+            return !!window.firebaseConectado;
         }
 
-        function enviarScrapParaFirebase(nome, mensagem) {
-            const payload = {
-                nome: String(nome).slice(0, 15),
-                mensagem: String(mensagem).slice(0, 75),
-                data: new Date().toISOString()
-            };
-
-            if (typeof window.salvarScrap === 'function') {
-                return window.salvarScrap({ nome, mensagem });
-            }
-
-            if (window.robotRunnerDatabase) {
-                return window.robotRunnerDatabase.ref('scraps/').push(payload);
-            }
-
-            if (typeof firebase !== 'undefined' && firebase.apps.length > 0) {
-                return firebase.database().ref('scraps/').push(payload);
-            }
-
-            return Promise.reject(new Error('Firebase indisponível'));
-        }
-
+        let enviandoScrap = false;
         async function submitScrap(event) {
             event.preventDefault();
 
             const nome = scrapNameInput.value.trim();
             const mensagem = scrapMessageInput.value.trim();
-            if (!nome || !mensagem) return;
+            if (!nome || !mensagem || enviandoScrap) return;     // Enter repetido não manda o mesmo recado de novo
+            enviandoScrap = true;
 
             playButtonPlim();
             setScrapStatus('');
             scrapSendBtn.disabled = true;
             scrapSendBtn.textContent = 'Enviando...';
 
-            const firebasePronto = await aguardarFirebase(4000);
-            if (!firebasePronto) {
-                setScrapStatus('Firebase não carregou. Verifique conexão e domínio autorizado.');
-                scrapSendBtn.textContent = 'Enviar';
-                updateScrapFormState();
-                return;
-            }
-
             try {
-                await enviarScrapParaFirebase(nome, mensagem);
+                if (!await esperarConexao(4000)) throw new Error('sem conexão');
+                await window.salvarScrap({ nome, mensagem });
                 scrapMessageInput.value = '';
                 setScrapStatus('Scrap enviado!', 'success');
                 scrapMessageInput.focus();
             } catch (error) {
-                console.error('Falha ao enviar scrap:', error);
-                const detalhe = error.code || error.message || 'erro desconhecido';
-                setScrapStatus(`Erro: ${detalhe}`);
+                console.error('[Cat Robot] Falha ao enviar scrap:', error);
+                setScrapStatus('Não deu para enviar agora. Tente de novo daqui a pouco.');
             } finally {
+                enviandoScrap = false;
                 scrapSendBtn.textContent = 'Enviar';
                 updateScrapFormState();
             }
@@ -2776,7 +2505,7 @@
         }
 
         window.atualizarListaScraps = function(novaLista) {
-            scraps = novaLista.slice(0, SCRAP_LIST_LIMIT);
+            scraps = novaLista;
             renderScrapList();
         };
 
@@ -2823,8 +2552,8 @@
             } else if ((e.code === 'ArrowDown' || e.code === 'KeyS') && gameState === 'PLAYING') {
                 if (!e.repeat) duck(true);
             } else if (e.code === 'Enter') {
-                if (gameState === 'GAMEOVER') restartBtn.click();
-                else if (gameState === 'PAUSED') resumeGame();
+                if (gameState === 'GAMEOVER') { e.preventDefault(); restartBtn.click(); }
+                else if (gameState === 'PAUSED') { e.preventDefault(); resumeGame(); }
             }
         });
 
@@ -2839,12 +2568,13 @@
         const ARRASTO = 22, ESPERA_MS = 40;
         let dedo = null;
         function pularPeloDedo() { if (dedo && !dedo.decidiu) { dedo.decidiu = true; clearTimeout(dedo.espera); jump(); } }
-        function pularFinal() { if (batida && performance.now() - batida.inicio > 950) { batida.pular = true; return true; } return false; }
+        function pularFinal() { if (batida && performance.now() - batida.inicio > 950) batida.pular = true; }
 
         canvas.addEventListener('touchstart', (e) => {
             if (gameState === 'HIT') { pularFinal(); e.preventDefault(); return; }
             if (gameState !== 'PLAYING') return;
             e.preventDefault();
+            if (dedo && e.touches.length === 1) soltarControles();                     // o aparelho não avisou que o dedo anterior saiu
             if (dedo) { if (dedo.abaixado) return; clearTimeout(dedo.espera); }       // segundo dedo também pula
             const q = e.changedTouches[0];
             dedo = { id: q.identifier, y: q.clientY, abaixado: false, decidiu: false };
@@ -2887,7 +2617,7 @@
 
         bindButtonPlim(startBtn, startGame);
         bindButtonPlim(restartBtn, () => {
-            loadLeaderboard();
+            if (!window.firebaseReady) loadLeaderboard();     // com internet, o ranking já se atualiza ao salvar a pontuação
             setScreen('start-screen');
             resetGame();
             gameState = 'START';
@@ -2904,7 +2634,6 @@
             }
         });
 
-        drawStartCat();
         loadLeaderboard();
         initScrapSection();
         requestAnimationFrame(gameLoop);
