@@ -1250,7 +1250,7 @@
             document.body.append(painel);
             setInterval(() => {
                 painel.innerText = 'música: ' + (musica.error ? 'erro ' + musica.error.code : musica.paused ? 'parada' : 'tocando ' + musica.currentTime.toFixed(1) + 's') + (erroMusica ? ' (' + erroMusica + ')' : '')
-                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 d';
+                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 e';
             }, 300);
         }
 
@@ -2019,6 +2019,68 @@
             ctx.globalAlpha = 1;
         }
 
+        // ===================== DICA DA PRIMEIRA PARTIDA =====================
+        // Ensina a pular e a abaixar. Enquanto ela está na tela os inimigos esperam e a pontuação não anda.
+        // Some assim que a pessoa faz o movimento (ou depois de alguns segundos) e não volta para quem já aprendeu.
+        // Para rever: abrir o jogo com ?dica no endereço.
+        const DICA_KEY = 'catRobotDica';
+        const forcarDica = new URLSearchParams(location.search).has('dica');
+        const DICA_MAX = 330;                 // quadros de espera em cada passo (uns 5 segundos e meio)
+        let dica = null;                      // { passo: 0 pular / 1 abaixar, t, feito, fez }
+        let dicaVista = 0;
+        let usaDedo = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+        window.addEventListener('touchstart', () => { usaDedo = true; }, { passive: true, capture: true });
+        window.addEventListener('keydown', (e) => { if (/^(Arrow|Space)/.test(e.code)) usaDedo = false; }, true);
+
+        function comecarDica() {
+            dica = null;
+            let sabe = dicaVista >= 2;        // sem armazenamento, no máximo duas vezes por visita
+            try { sabe = sabe || localStorage.getItem(DICA_KEY) === '1' || recordeDoAparelho >= 300; } catch (e) { /* sem armazenamento */ }
+            if (sabe && !forcarDica) return;
+            dicaVista++;
+            dica = { passo: 0, t: 0, feito: 0, fez: 0 };
+        }
+        function atualizarDica(dt) {
+            if (!dica) return;
+            dica.t += dt;
+            if (!dica.feito) {
+                if (dica.passo === 0 ? !robot.isGrounded : robot.isDucking) { dica.feito = 0.01; dica.fez++; }
+                else if (dica.t > DICA_MAX) dica.feito = 0.01;
+                return;
+            }
+            dica.feito += dt;
+            if (dica.feito < 36) return;
+            if (dica.passo === 0) { dica.passo = 1; dica.t = 0; dica.feito = 0; return; }
+            if (dica.fez === 2) { try { localStorage.setItem(DICA_KEY, '1'); } catch (e) { /* sem armazenamento */ } }
+            dica = null;
+        }
+        const MAO = ['...11......', '..1221.....', '..1221.....', '..1221.....', '..122111...', '..12212211.', '.1122122121', '12122222221', '12222222221', '.1222222221', '..122222221', '..12222221.', '...1222221.', '...1111111.'];
+        function desenharDica() {
+            if (!dica) return;
+            const some = dica.feito ? Math.max(0, 1 - dica.feito / 30) : Math.min(1, dica.t / 10);
+            const linhas = usaDedo ? (dica.passo ? ['Arraste para baixo', 'para abaixar'] : ['Toque', 'para pular']) : (dica.passo ? ['Seta para baixo', 'para abaixar'] : ['Barra de espaço', 'para pular']);
+            const baixa = camera.altura < 520;            // celular deitado: ícone ao lado do texto
+            const y = baixa ? camera.y + camera.altura * 0.42 : Math.max(camera.y + 190, camera.y + camera.altura * 0.36);
+            const ix = baixa ? 165 : 300, iy = baixa ? y - 2 : y + (usaDedo ? 106 : 76), tx = baixa ? 390 : 300, m = baixa ? 4 : 6;
+            const r = (x, yy, w, h, cor) => { ctx.fillStyle = cor; ctx.fillRect(Math.round(x), Math.round(yy), w, h); };
+            ctx.save(); ctx.globalAlpha = some;
+            linhas.forEach((l, n) => escrever(l, tx, y + n * 46, 47, dica.feito && dica.fez > dica.passo ? '#ffcc00' : '#fff6e6'));
+            const ciclo = (dica.t % 66) / 66;
+            if (usaDedo) {
+                let dy, aperta = false;
+                if (dica.passo) dy = ciclo < 0.2 ? 0 : Math.min(1, (ciclo - 0.2) / 0.4) * 52; else { aperta = ciclo > 0.45 && ciclo < 0.75; dy = aperta ? 8 : 0; }
+                if (dica.passo) for (let k = 0; k < dy - 6; k += 12) { r(ix - 10, iy + k, 8, 8, '#0a0a16'); r(ix - 8, iy + k + 2, 4, 4, '#ffcc00'); }       // rastro do arrasto
+                if (aperta) for (const [a, b] of [[-28, -4], [16, -4], [-20, -22], [8, -22], [-6, -30]]) { r(ix + a - 2, iy + b - 2, 12, 12, '#0a0a16'); r(ix + a, iy + b, 8, 8, '#ffcc00'); }
+                MAO.forEach((l, j) => [...l].forEach((c, i) => { if (c !== '.') r(ix - 4.5 * m + i * m, iy + dy + j * m, m, m, c === '1' ? '#0a0a16' : '#fff6e6'); }));
+            } else {
+                const w = dica.passo ? 56 : 168, d = ciclo > 0.5 && ciclo < 0.8 ? 6 : 0;
+                r(ix - w / 2 - 4, iy - 4 + d, w + 8, 60 - d, '#0a0a16'); r(ix - w / 2, iy + d, w, 44, '#fff6e6'); if (!d) r(ix - w / 2, iy + 44, w, 8, '#c81e2b');
+                if (dica.passo) for (const [a, b, c, h] of [[-4, 10, 8, 14], [-12, 22, 24, 4], [-8, 26, 16, 4], [-4, 30, 8, 4]]) r(ix + a, iy + d + b, c, h, '#0a0a16');
+                else { r(ix - 40, iy + d + 28, 80, 4, '#0a0a16'); r(ix - 40, iy + d + 20, 4, 8, '#0a0a16'); r(ix + 36, iy + d + 20, 4, 8, '#0a0a16'); }
+            }
+            ctx.restore();
+        }
+
         function updateHud() {
             scoreDisplay.textContent = `SCORE: ${score}`;
             pigeonsDisplay.textContent = `POMBAS: ${pigeonsCaptured}`;
@@ -2103,7 +2165,8 @@
         function updatePlaying(timeScale) {
             const oldFramesInt = Math.floor(frames);
             frames += timeScale;
-            distance += currentSpeed * timeScale;
+            atualizarDica(timeScale);
+            if (!dica) distance += currentSpeed * timeScale;
             score = Math.floor(distance / 20);
             updateHud();
 
@@ -2170,7 +2233,7 @@
             const spawnInterval = Math.max(1, Math.floor(70 / speedMultiplier));
             const newFramesInt = Math.floor(frames);
             for (let f = oldFramesInt + 1; f <= newFramesInt; f++) {
-                if (f % spawnInterval === 0 && Math.random() < 0.8) {
+                if (!dica && f % spawnInterval === 0 && Math.random() < 0.8) {
                     spawnObstacle();
                 }
             }
@@ -2248,6 +2311,7 @@
                 drawSprite(pigeon.sprite, pigeon.x, pigeon.y, CAT_SCALE);
             }
             desenharTextos();
+            desenharDica();
         }
 
         // ===================== BATIDA =====================
@@ -2473,6 +2537,7 @@
             musicaNormal();
             levantarPoeira(12, robot.x + 10, 2.4);   // arrancada
             mola.s = -0.2;
+            comecarDica();
         }
 
         function gameOver() {
