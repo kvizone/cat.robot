@@ -49,9 +49,10 @@
 
         #game-container {
             position: relative;
-            aspect-ratio: 9 / 16;
-            width: min(100vw, calc(100dvh * 9 / 16));
-            height: min(100dvh, calc(100vw * 16 / 9));
+            /* tablet deitado e computador: 3 por 4, mais largo que um celular. No celular ocupa a tela toda (mais abaixo) */
+            aspect-ratio: 3 / 4;
+            width: min(100vw, calc(100dvh * 3 / 4));
+            height: min(100dvh, calc(100vw * 4 / 3));
             flex-shrink: 0;
             background-color: var(--bg-color);
             box-shadow: 0 0 40px rgba(10, 10, 22, 0.4);
@@ -99,42 +100,32 @@
             background-color: transparent;
         }
 
-        /* Cena viva: o topo fica transparente e mostra o jogo rodando no canvas */
+        /* Cena viva: o topo fica transparente e mostra o jogo rodando no canvas, com o nome por cima */
         .cena-topo {
-            position: relative;
             flex: none;
-            height: 45%;
+            height: 46%;
             display: flex;
-            align-items: flex-start;
-            justify-content: center;
-            padding-top: 12%;
-        }
-        .letreiro {
-            position: relative;
-            z-index: 1;
-            width: 82%;
-            padding: 18px 12px 14px;
+            flex-direction: column;
+            align-items: center;
+            padding: clamp(14px, 5vh, 56px) 14px 0;
             text-align: center;
-            background: var(--bg-color);
-            border: 5px solid var(--fg-color);
-            box-shadow: 6px 6px 0 var(--fg-color);
         }
-        .letreiro h1 {
-            margin: 0 0 10px;
-            font-size: clamp(40px, 13.5vmin, 66px);
+        .cena-topo h1 {
+            margin: 0;
+            font-size: clamp(56px, 21vmin, 128px);
+            line-height: 0.95;
+            letter-spacing: 1px;
+            color: #d8242f;
+            /* contorno claro e depois escuro: lê bem em cima do sol, do cinza e da noite */
+            text-shadow: 3px 0 #f3ece0, -3px 0 #f3ece0, 0 3px #f3ece0, 0 -3px #f3ece0, 3px 3px #f3ece0, -3px 3px #f3ece0, 3px -3px #f3ece0, -3px -3px #f3ece0,
+                0 7px #0a0a16, 3px 7px #0a0a16, -3px 7px #0a0a16, 5px 0 #0a0a16, -5px 0 #0a0a16, 0 -5px #0a0a16, 5px 5px #0a0a16, -5px 5px #0a0a16;
+        }
+        .cena-topo .subtitle {
+            margin: 16px 0 0;
+            font-size: clamp(21px, 5.6vmin, 30px);
             line-height: 1.2;
-            color: var(--accent-red);
-            text-shadow: 3px 3px 0 var(--dark-red), -2px 0 0 var(--fg-color), 2px 0 0 var(--fg-color), 0 -2px 0 var(--fg-color), 0 2px 0 var(--fg-color);
-        }
-        .letreiro .subtitle { margin: 0 auto; color: var(--dark-blue); }
-        .poste {
-            position: absolute;
-            left: 50%;
-            top: 30%;
-            bottom: 0;
-            width: 8px;
-            margin-left: -4px;
-            background: var(--dark-blue);
+            color: #f3ece0;
+            text-shadow: 2px 0 #0a0a16, -2px 0 #0a0a16, 0 2px #0a0a16, 0 -2px #0a0a16, 2px 2px #0a0a16, -2px 2px #0a0a16, 2px -2px #0a0a16, -2px -2px #0a0a16;
         }
         #start-screen .start-screen-main {
             background: var(--bg-color);
@@ -694,18 +685,52 @@
         /* celular deitado: mostra a faixa do jogo sem esticar o desenho */
         @media (max-width: 960px) and (max-height: 480px) and (orientation: landscape) {
             #game-container { width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; border: 0; border-radius: 0; }
-            canvas#gameCanvas { object-fit: cover; object-position: 0 72%; }
-            #game-container:not([data-tela]) #gameCanvas, #game-container[data-tela="start-screen"] #gameCanvas { object-position: 0 45%; }
-            .cena-topo { padding-top: 10px; }
-            .letreiro { width: 56%; padding: 6px 12px; }
-            .letreiro h1 { font-size: 40px; margin: 0; }
-            .letreiro .subtitle { font-size: 18px; line-height: 1.3; }
-            .poste { top: 10%; }
         }
         /* placar legível de dia e de noite */
         .hud-stats { --contorno: #e8e2d9; transition: color .2s, text-shadow .2s; text-shadow: 2px 0 0 var(--contorno), -2px 0 0 var(--contorno), 0 2px 0 var(--contorno), 0 -2px 0 var(--contorno); }
         .noite .hud-stats { --contorno: #0f1a21; color: #fff6e6; }
         .noite #speed-debuff-indicator { color: #ff8a93; }
+
+        /* ===== CORES DO JOGO =====
+           Mesmas cores do cenário: asfalto, névoa e o vermelho do sol. Quando anoitece no jogo, a tela anoitece junto. */
+        #game-container { --painel: #1f2024; --painel2: #292a2f; --caixa: #35363c; --texto: #f3ece0; --apagado: #aaa59d; --linha: #4b4c53; --vermelho: #c81e2b; --vermelho2: #7c0c14; background: var(--painel); border-color: #0a0a16; }
+        #game-container.noite { --painel: #17232b; --painel2: #1e2e38; --caixa: #2a3f4a; --apagado: #9fb5b8; --linha: #3f5661; }
+        body { background: #101114; }
+        #start-screen .start-screen-main { background: var(--painel); border-top: 0; padding-top: 24px; padding-bottom: 30px; transition: background-color 2s; }
+        .scrap-container { background: var(--painel2); margin-top: 0; transition: background-color 2s; }
+        #start-screen label, .scrap-title, .scrap-field label, .scrap-entry-message, .rodape-prismo, .scrap-status.success { color: var(--texto); }
+        .rodape-prismo { margin: 0; padding: 14px 0 18px; background: var(--painel2); }
+        #player-name { background: var(--texto); border: 0; color: #0a0a16; }
+        #player-name:focus { box-shadow: 0 0 0 4px var(--vermelho); }
+        .btn, .scrap-send-btn { background: var(--vermelho); color: #fff6e6; border: 0; box-shadow: 0 5px 0 var(--vermelho2); }
+        .btn:hover, .scrap-send-btn:hover:not(:disabled) { background: #e2424b; color: #fff6e6; }
+        .btn:active, .scrap-send-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--vermelho2); }
+        .btn:focus-visible, .scrap-send-btn:focus-visible, .pause-btn:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; }
+        .leaderboard-container { background: var(--caixa); border: 0; border-radius: 0; box-shadow: none; padding: 18px 16px 10px; transition: background-color 2s; }
+        .leaderboard-container h2 { color: var(--texto); margin-bottom: 10px; }
+        #leaderboard-list { max-height: none; overflow: visible; }
+        #leaderboard-list li { color: var(--texto); margin: 0; padding: 7px 8px; line-height: 1.25; border-bottom: 2px solid var(--linha); }
+        #leaderboard-list li:last-child { border-bottom: 0; }
+        #leaderboard-list li:first-child:not(.empty-row) { background: var(--vermelho); border-bottom: 0; }
+        .scrap-disclaimer, .scrap-entry-time, .scrap-empty, .scrap-char-count { color: var(--apagado); }
+        .scrap-field { background: var(--caixa); border: 0; border-radius: 0; }
+        .scrap-field:focus-within { box-shadow: 0 0 0 3px var(--vermelho); }
+        .scrap-field input, .scrap-field textarea { color: var(--texto); }
+        .scrap-field input[type="text"] { background: transparent; border: 0; }
+        .scrap-field input::placeholder, .scrap-field textarea::placeholder { color: var(--apagado); }
+        .scrap-send-btn:disabled { opacity: 1; background: var(--caixa); color: var(--apagado); box-shadow: none; }
+        .scrap-entry { border-bottom: 2px solid var(--linha); }
+        .scrap-entry-name { color: #ff8a86; }
+        .scrap-status { color: #ff8a86; }
+        /* a altura do mural é calculada no código: cabem 10 recados, o resto aparece rolando */
+        .scrap-list { max-height: none; overflow-y: auto; }
+        #pause-overlay, #game-over-screen { background: rgba(20, 21, 25, 0.9); }
+        #pause-overlay h2, #game-over-screen h1 { color: var(--texto); }
+        .final-score { color: #ff6a5e; } .final-pigeons { color: var(--texto); }
+        .pause-btn { background: var(--texto); border: 0; box-shadow: 0 4px 0 #0a0a16; }
+        ::-webkit-scrollbar-track { background: var(--painel2); border-left: 0; }
+        ::-webkit-scrollbar-thumb { background: var(--apagado); }
+        @media (max-width: 960px) and (max-height: 480px) and (orientation: landscape) { .cena-topo { height: 58%; padding-top: 10px; } .cena-topo h1 { font-size: 58px; } .cena-topo .subtitle { margin-top: 10px; font-size: 20px; } }
     </style>
 </head>
 <body>
@@ -715,18 +740,15 @@
         <div id="ui-layer">
             <div id="start-screen" class="screen active">
                 <div class="cena-topo">
-                    <div class="letreiro">
-                        <h1>CAT ROBOT</h1>
-                        <p class="subtitle">Capture as pombas e desvie das IAs.</p>
-                    </div>
-                    <span class="poste" aria-hidden="true"></span>
+                    <h1>CAT ROBOT</h1>
+                    <p class="subtitle">Capture as pombas e desvie das IAs.</p>
                 </div>
 
                 <div class="start-screen-main">
                 <canvas id="start-cat-canvas" width="80" height="84" aria-hidden="true" style="display:none"></canvas>
 
                 <div class="input-group">
-                    <label for="player-name">ENTER NAME:</label>
+                    <label for="player-name">Nome</label>
                     <input type="text" id="player-name" maxlength="10" placeholder="PLAYER">
                 </div>
                 <button id="start-btn" class="btn" type="button">START GAME</button>
@@ -823,7 +845,7 @@
 
             const database = firebase.database();
             window.robotRunnerDatabase = database;
-            const SCRAP_LIST_LIMIT = 30;
+            const SCRAP_LIST_LIMIT = 100;
 
             database.ref('.info/connected').on('value', (snapshot) => {
                 console.log('[Robot Runner] Firebase conectado:', snapshot.val() === true);
@@ -846,24 +868,29 @@
             const limpo = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
             window.carregarRankingFirebase = function() {
-                database.ref('ranking/').orderByChild('pontuacao').limitToLast(10).once('value', (snapshot) => {
+                database.ref('ranking/').orderByChild('pontuacao').limitToLast(200).once('value', (snapshot) => {
                     const listaRanking = [];
                     snapshot.forEach((childSnapshot) => {
                         listaRanking.push(childSnapshot.val());
                     });
-                    listaRanking.reverse();
+                    // cada nome aparece uma vez só, com a melhor pontuação, até completar 10 pessoas
+                    const vistos = new Set();
+                    const top10 = listaRanking
+                        .sort((a, b) => Number(b.pontuacao) - Number(a.pontuacao))
+                        .filter(j => { const n = String(j.nome).trim().toUpperCase(); return !vistos.has(n) && vistos.add(n); })
+                        .slice(0, 10);
 
                     const tabela = document.getElementById('leaderboard-list');
                     if (!tabela) return;
 
                     tabela.innerHTML = '';
 
-                    if (listaRanking.length === 0) {
+                    if (top10.length === 0) {
                         tabela.innerHTML = '<li class="empty-row">NO SCORES YET</li>';
                         return;
                     }
 
-                    listaRanking.forEach((jogador, index) => {
+                    top10.forEach((jogador, index) => {
                         tabela.innerHTML += `
                             <li>
                               <span>${index + 1}. ${limpo(jogador.nome)}</span>
@@ -923,6 +950,7 @@
     <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
+        const cenaTopo = document.querySelector('.cena-topo');
         const startCatCanvas = document.getElementById('start-cat-canvas');
         const startCatCtx = startCatCanvas.getContext('2d');
 
@@ -948,7 +976,7 @@
         const scrapStatus = document.getElementById('scrap-status');
 
         const SCRAP_MAX_LENGTH = 75;
-        const SCRAP_LIST_LIMIT = 30;
+        const SCRAP_LIST_LIMIT = 100;
         let scraps = [];
 
         // ===================== SOM (sempre ligado, sem botão) =====================
@@ -1211,7 +1239,7 @@
             document.body.append(painel);
             setInterval(() => {
                 painel.innerText = 'música: ' + (musica.error ? 'erro ' + musica.error.code : musica.paused ? 'parada' : 'tocando ' + musica.currentTime.toFixed(1) + 's') + (erroMusica ? ' (' + erroMusica + ')' : '')
-                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 a';
+                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 b';
             }, 300);
         }
 
@@ -1232,10 +1260,8 @@
         const CITY_DARK = PALETTE[2];
         const CITY_LIGHT = PALETTE[5];
         const CANVAS_WIDTH = 600;
-        const CANVAS_HEIGHT = 1067;
         const GROUND_Y = 800;
         const CAT_SCALE = 4;
-        const GROUND_COLOR = '#FDF8F0';
         const LEADERBOARD_KEY = 'robotRunnerLeaderboard';
         const START_CAT_SCALE = 5;
 
@@ -1519,7 +1545,24 @@
         // Tudo é desenhado pequeno (300 x 534) e ampliado 2x, para o pixel ficar do mesmo tamanho.
         // Regra de ouro: a faixa onde o gato corre e a pomba voa (y 320 a 398) fica sempre clara e calma.
         const CLIMA = { dia: 17, anoitecer: 10, noite: 20, amanhecer: 10 };   // segundos de cada fase
-        const CL = 300, CA = 534, CHAO = GROUND_Y / 2;
+        const CL = 300, CHAO = GROUND_Y / 2, RUA_ALTURA = 230;
+
+        // ---------- câmera
+        // O jogo tem sempre 600 de largura, igual para todo mundo (ninguém enxerga o robô antes dos outros).
+        // A altura acompanha a tela: celular comprido vê mais céu e mais rua. Assim o desenho nunca é esticado.
+        const camera = { altura: 1068, y: 0 };
+        function ajustarCamera() {
+            const w = canvas.clientWidth, h = canvas.clientHeight;
+            if (!w || !h) return;
+            const altura = Math.max(240, Math.round(CANVAS_WIDTH * h / w / 2) * 2);
+            if (canvas.height !== altura) canvas.height = altura;
+            camera.altura = altura;
+            let chao = altura * (altura >= 1000 ? 0.75 : altura >= 500 ? 0.78 : 0.82);
+            // na tela inicial, o chão da cena encosta exatamente no começo do painel
+            if (gameState === 'START' && cenaTopo.offsetHeight) chao = cenaTopo.offsetHeight * CANVAS_WIDTH / w;
+            camera.y = Math.round((GROUND_Y - chao) / 2) * 2;
+            if (cenario && cenario.tela.height !== altura / 2) { cenario.tela.height = altura / 2; }
+        }
         const DIA = {
             noite: false, ceu: ['#7f8185', '#a3a3a4', '#c9c5bf', '#d8d2c8'],
             nuvem: '#b9b4ae', longe: '#8b8b8d', medio: '#55565b', perto: '#2b2c31', objeto: '#26272c', objeto2: '#3a3b41', nevoa: '#d9d3ca',
@@ -1747,11 +1790,11 @@
 
         const RUA = 480;
         function fazChao(P) {
-            const q = caneta(RUA, CA - CHAO), { r } = q, rnd = sementeAleatoria(31), h = CA - CHAO;
-            for (let k = 0; k < 6; k++) r(0, k * 22 + 2, RUA, 24, misturaCor(P.chao[0], P.chao[1], k / 5));
+            const q = caneta(RUA, RUA_ALTURA), { r } = q, rnd = sementeAleatoria(31), h = RUA_ALTURA;
+            for (let k = 0; k < 11; k++) r(0, k * 22 + 2, RUA, 24, misturaCor(P.chao[0], P.chao[1], Math.min(1, k / 5)));
             for (let k = 0; k < 12; k++) { const w = 12 + Math.floor(rnd() * 10); for (let y = 4; y < h; y += 2) { const x = k * 40 - Math.floor(y * 0.42), l = w + y * 0.06; q.g.globalAlpha = 0.75; for (const d of [-RUA, 0, RUA]) r(x + d, y, l, 2, P.sombra); } }
             q.g.globalAlpha = 1;
-            for (let k = 0; k < 62; k++) { const l = 6 + Math.floor(rnd() * 30), x = Math.floor(rnd() * RUA), y = 8 + Math.floor(rnd() * 40) * 3, c = P.risco[Math.floor(rnd() * 3)]; r(x, y, l, 1, c); if (x + l > RUA) r(x - RUA, y, l, 1, c); }
+            for (let k = 0; k < 104; k++) { const l = 6 + Math.floor(rnd() * 30), x = Math.floor(rnd() * RUA), y = 8 + Math.floor(rnd() * 72) * 3, c = P.risco[Math.floor(rnd() * 3)]; r(x, y, l, 1, c); if (x + l > RUA) r(x - RUA, y, l, 1, c); }
             for (let x = 0; x < RUA; x += 80) r(x, 66, 38, 3, P.risco[1]);
             r(0, 0, RUA, 2, '#101316'); r(0, 2, RUA, 1, P.meioFio);
             return q.c;
@@ -1794,7 +1837,7 @@
                     carros: { carro: fazCarro(P, 'carro'), taxi: fazCarro(P, 'taxi'), onibus: fazCarro(P, 'onibus') }, dirigivel: fazDirigivel(P)
                 };
             };
-            const tela = document.createElement('canvas'); tela.width = CL; tela.height = CA;
+            const tela = document.createElement('canvas'); tela.width = CL; tela.height = camera.altura / 2;
             cenario = { dia: lado(DIA), noite: lado(NOITE), sol: fazSol(), chuva: [fazChuva(5, 95, 6, '#dcebea'), fazChuva(9, 55, 11, '#eef7f6')], tela, g: tela.getContext('2d') };
         }
 
@@ -1813,7 +1856,9 @@
         function drawStaticBackground() {
             if (!cenario) montarCenario();
             const { dia, noite, g, tela } = cenario, k = faseDoClima(), s = bgScroll / 2, T = climaTempo;
-            g.imageSmoothingEnabled = false;
+            const topo = camera.y / 2, fundo = topo + tela.height;      // pedaço do mundo que aparece
+            g.setTransform(1, 0, 0, 1, 0, -topo); g.imageSmoothingEnabled = false;
+            if (topo < 0) { g.fillStyle = misturaCor(DIA.ceu[0], NOITE.ceu[0], k); g.fillRect(0, topo, CL, -topo); }   // tela comprida: mais céu
             // desenha a versão do dia e, por cima, a da noite com a força do momento
             const dois = (a, b, x, y) => { x = Math.round(x); y = Math.round(y); if (k < 1) { g.globalAlpha = 1; g.drawImage(a, x, y); } if (k > 0) { g.globalAlpha = k; g.drawImage(b, x, y); } g.globalAlpha = 1; };
             const camada = (nome, f, y = 0) => { const w = dia[nome].width, off = Math.floor(s * f) % w; for (let x = -off; x < CL; x += w) dois(dia[nome], noite[nome], x, y); };
@@ -1857,14 +1902,14 @@
             // chuva
             const agua = entre(0.45, 1, k);
             if (agua > 0) {
-                cenario.chuva.forEach((c, i) => { g.globalAlpha = agua * (i ? 0.8 : 0.6); const y = Math.floor(T * (i ? 420 : 300)) % 420, x = Math.floor(s * (i ? 0.9 : 0.5) + T * 40) % CL; for (const dx of [-x, CL - x]) for (const dy of [y - 420, y]) g.drawImage(c, dx, dy); });
+                cenario.chuva.forEach((c, i) => { g.globalAlpha = agua * (i ? 0.8 : 0.6); const y = Math.floor(T * (i ? 420 : 300)) % 420, x = Math.floor(s * (i ? 0.9 : 0.5) + T * 40) % CL; for (const dx of [-x, CL - x]) for (let dy = y - 840; dy < fundo; dy += 420) if (dy + 420 > topo) g.drawImage(c, dx, dy); });
                 g.fillStyle = '#9fb7bb'; g.globalAlpha = agua * 0.8;
                 const q = Math.floor(T * 8), rnd = sementeAleatoria(q * 7919 + 13); rnd();
                 for (let i = 0; i < 12; i++) { const x = Math.floor(rnd() * CL), y = CHAO + 5 + Math.floor(rnd() * 110); g.fillRect(x, y, 5, 1); g.fillRect(x + 2, y - 2, 1, 2); }
                 g.globalAlpha = 1;
             }
             ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(tela, 0, 0, CANVAS_WIDTH, CA * 2);
+            ctx.drawImage(tela, 0, camera.y, CANVAS_WIDTH, camera.altura);
             // o placar clareia quando escurece
             const escuro = k > 0.42; if (escuro !== placarClaro) { placarClaro = escuro; gameContainer.classList.toggle('noite', escuro); }
         }
@@ -2178,7 +2223,7 @@
             // clarão vermelho no começo
             if (t < 140) {
                 ctx.fillStyle = 'rgba(239, 36, 58, ' + (0.35 * (1 - t / 140)) + ')';
-                ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                ctx.fillRect(0, camera.y, CANVAS_WIDTH, camera.altura);
             }
             if (t >= BATIDA_MS) {
                 batida = null;
@@ -2189,7 +2234,6 @@
 
         // ===================== TELA INICIAL: CENA VIVA =====================
         // Na tela inicial o jogo roda sozinho lá no topo: o gato corre e pula as IAs.
-        const CENA_DESLOCAMENTO = 320;   // sobe a cena pra caber no topo da tela inicial
         let cenaProximoInimigo = 90;
 
         function atualizarCenaViva(timeScale) {
@@ -2232,6 +2276,8 @@
             deltaTime = Math.min(deltaTime, MAX_DELTA_MS);
             const timeScale = deltaTime / TARGET_FRAME_MS;
 
+            ajustarCamera();
+            ctx.setTransform(1, 0, 0, 1, 0, -camera.y);
             if (gameState === 'PLAYING') {
                 updatePlaying(timeScale);
                 drawPlaying();
@@ -2241,12 +2287,7 @@
                 desenharBatida();
             } else if (gameState === 'START') {
                 atualizarCenaViva(timeScale);
-                ctx.fillStyle = GROUND_COLOR;
-                ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-                ctx.save();
-                ctx.translate(0, -CENA_DESLOCAMENTO);
                 drawPlaying();
-                ctx.restore();
             }
             requestAnimationFrame(gameLoop);
         }
@@ -2355,7 +2396,18 @@
                 `;
                 scrapList.appendChild(entry);
             });
+            medirMural();
         }
+
+        // Deixa exatamente 10 recados à vista. Do 11º em diante, aparece a barra de rolagem.
+        function medirMural() {
+            const itens = scrapList.querySelectorAll('.scrap-entry');
+            if (itens.length <= 10) { scrapList.style.maxHeight = ''; return; }
+            const altura = itens[10].getBoundingClientRect().top - itens[0].getBoundingClientRect().top;
+            if (altura > 0) scrapList.style.maxHeight = Math.ceil(altura) + 'px';
+        }
+        if (window.ResizeObserver) new ResizeObserver(medirMural).observe(scrapForm);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(medirMural);
 
         function updateScrapFormState() {
             const nome = scrapNameInput.value.trim();
@@ -2505,7 +2557,8 @@
                 return;
             }
 
-            leaderboard.forEach((entry, index) => {
+            const vistos = new Set();
+            leaderboard.filter(e => { const n = String(e.name).toUpperCase(); return !vistos.has(n) && vistos.add(n); }).slice(0, 10).forEach((entry, index) => {
                 const li = document.createElement('li');
                 li.innerHTML = `
                     <span>${index + 1}. ${escapeHtml(String(entry.name))}</span>
