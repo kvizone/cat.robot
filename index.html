@@ -718,6 +718,7 @@
                     pontuacao: Number(pontos),
                     data: new Date().toISOString()
                 }).then(() => {
+                    if (listaRanking) listaRanking.push({ nome: nomeJogador, pontuacao: Number(pontos) });      // junta a sua sem baixar tudo de novo
                     window.carregarRankingFirebase();
                 }).catch((error) => {
                     console.error('[Cat Robot] Erro ao salvar pontuação:', error.code, error.message);
@@ -727,41 +728,49 @@
             // nome é texto de visitante: nunca entra como código na página
             const limpo = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+            let listaRanking = null, rankingLidoEm = 0;
             window.carregarRankingFirebase = function() {
+                if (listaRanking && Date.now() - rankingLidoEm < 5 * 60000) { mostrarRanking(); return; }
                 database.ref('ranking/').orderByChild('pontuacao').limitToLast(200).once('value', (snapshot) => {
-                    const listaRanking = [];
+                    listaRanking = [];
                     snapshot.forEach((childSnapshot) => {
-                        listaRanking.push(childSnapshot.val());
+                        const j = childSnapshot.val();
+                        if (j && j.nome && Number.isFinite(Number(j.pontuacao))) listaRanking.push(j);
                     });
-                    // cada nome aparece uma vez só, com a melhor pontuação, até completar 10 pessoas
-                    const vistos = new Set();
-                    const top10 = listaRanking
-                        .sort((a, b) => Number(b.pontuacao) - Number(a.pontuacao))
-                        .filter(j => { const n = String(j.nome).trim().toUpperCase(); return !vistos.has(n) && vistos.add(n); })
-                        .slice(0, 10);
-
-                    const tabela = document.getElementById('leaderboard-list');
-                    if (!tabela) return;
-
-                    tabela.innerHTML = '';
-
-                    if (top10.length === 0) {
-                        tabela.innerHTML = '<li class="empty-row">NO SCORES YET</li>';
-                        return;
-                    }
-
-                    top10.forEach((jogador, index) => {
-                        tabela.innerHTML += `
-                            <li>
-                              <span>${index + 1}. ${limpo(jogador.nome)}</span>
-                              <span class="rank-score">${limpo(jogador.pontuacao)}</span>
-                            </li>
-                        `;
-                    });
+                    rankingLidoEm = Date.now();
+                    mostrarRanking();
                 }).catch((error) => {
                     console.error('[Cat Robot] Erro ao ler ranking:', error.code, error.message);
                 });
             };
+
+            function mostrarRanking() {
+                // cada nome aparece uma vez só, com a melhor pontuação, até completar 10 pessoas
+                const vistos = new Set();
+                const top10 = listaRanking
+                    .sort((a, b) => Number(b.pontuacao) - Number(a.pontuacao))
+                    .filter(j => { const n = String(j.nome).trim().toUpperCase(); return !vistos.has(n) && vistos.add(n); })
+                    .slice(0, 10);
+
+                const tabela = document.getElementById('leaderboard-list');
+                if (!tabela) return;
+
+                tabela.innerHTML = '';
+
+                if (top10.length === 0) {
+                    tabela.innerHTML = '<li class="empty-row">NO SCORES YET</li>';
+                    return;
+                }
+
+                top10.forEach((jogador, index) => {
+                    tabela.innerHTML += `
+                        <li>
+                          <span>${index + 1}. ${limpo(jogador.nome)}</span>
+                          <span class="rank-score">${limpo(jogador.pontuacao)}</span>
+                        </li>
+                    `;
+                });
+            }
 
             window.salvarScrap = function(scrap) {
                 return database.ref('scraps/').push({
@@ -797,7 +806,7 @@
 
     <script>
         const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext('2d', { alpha: false });
         const cenaTopo = document.querySelector('.cena-topo');
 
         const playerNameInput = document.getElementById('player-name');
@@ -1091,7 +1100,7 @@
             document.body.append(painel);
             setInterval(() => {
                 painel.innerText = 'música: ' + (musica.error ? 'erro ' + musica.error.code : musica.paused ? 'parada' : 'tocando ' + musica.currentTime.toFixed(1) + 's') + (erroMusica ? ' (' + erroMusica + ')' : '')
-                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 i';
+                    + '\nefeitos: ' + (musicEngine.ctx ? musicEngine.ctx.state : 'esperando toque') + '\núltimo efeito: ' + ultimoEfeito + '\ntela: ' + innerWidth + ' x ' + innerHeight + '\nversão: 24/12 j';
             }, 300);
         }
 
@@ -1274,7 +1283,7 @@
         let slowDownTimer = 0;
         let frames = 0;
         let lastFrameTime = null;
-        const MAX_DELTA_MS = 32;
+        const MAX_DELTA_MS = 84;
         const TARGET_FRAME_MS = 1000 / 60;
         let playerName = '';
 
@@ -1312,8 +1321,11 @@
             }
         }
 
+        // o chão anda de 2 em 2 pontos: o que está na rua acompanha o mesmo passo, senão parece tremer
+        const noChao = x => Math.round((x + bgScroll) / 2) * 2 - Math.floor(bgScroll / 2) * 2;
         function drawSprite(sprite, x, y, scale) {
-            drawSpriteWithPalette(sprite, ctx, x, y, scale, PALETTE);
+            const c = imagemDo(sprite); ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(c, noChao(x), Math.round(y), c.width * scale, c.height * scale);
         }
 
         // ===================== CENÁRIO =====================
@@ -1328,15 +1340,22 @@
         // O jogo tem sempre 600 de largura, igual para todo mundo (ninguém enxerga o robô antes dos outros).
         // A altura acompanha a tela: celular comprido vê mais céu e mais rua. Assim o desenho nunca é esticado.
         const camera = { altura: 1068, y: 0 };
+        const medidas = { w: 0, h: 0, topo: 0 };      // ler o tamanho da página em todo quadro obriga o navegador a refazer contas
+        function medirTela() {
+            medidas.w = canvas.clientWidth; medidas.h = canvas.clientHeight;
+            if (cenaTopo.offsetHeight) medidas.topo = cenaTopo.offsetHeight;
+        }
+        if (window.ResizeObserver) { const o = new ResizeObserver(medirTela); o.observe(canvas); o.observe(cenaTopo); }
         function ajustarCamera() {
-            const w = canvas.clientWidth, h = canvas.clientHeight;
+            if (!medidas.w || !window.ResizeObserver) medirTela();
+            const { w, h } = medidas;
             if (!w || !h) return;
             const altura = Math.max(240, Math.round(CANVAS_WIDTH * h / w / 2) * 2);
             if (canvas.height !== altura) canvas.height = altura;
             camera.altura = altura;
             let chao = altura * (altura >= 1000 ? 0.75 : altura >= 500 ? 0.78 : 0.82);
             // na tela inicial, o chão da cena encosta exatamente no começo do painel
-            if (gameState === 'START' && cenaTopo.offsetHeight) chao = cenaTopo.offsetHeight * CANVAS_WIDTH / w;
+            if (gameState === 'START' && medidas.topo) chao = medidas.topo * CANVAS_WIDTH / w;
             camera.y = Math.round((GROUND_Y - chao) / 2) * 2;
             if (cenario && cenario.tela.height !== altura / 2) { cenario.tela.height = altura / 2; }
         }
@@ -1649,7 +1668,9 @@
                 };
             };
             const tela = document.createElement('canvas'); tela.width = CL; tela.height = camera.altura / 2;
-            cenario = { dia: lado(DIA), noite: lado(NOITE), sol: fazSol(), chuva: [fazChuva(5, 95, 6, '#dcebea'), fazChuva(9, 55, 11, '#eef7f6')], tela, g: tela.getContext('2d') };
+            cenario = { dia: lado(DIA), noite: lado(NOITE), sol: fazSol(), chuva: [fazChuva(5, 95, 6, '#dcebea'), fazChuva(9, 55, 11, '#eef7f6')], tela, g: tela.getContext('2d', { alpha: false }), camadas: {} };
+            for (const n of ['ceu', 'longe', 'medio', 'perto', 'nevoa', 'trajeto', 'blocos', 'calcada', 'chao']) cenario.camadas[n] = dividir(n, cenario.dia[n], cenario.noite[n]);
+            cenario.camadas.nevoa.nevoa = true;
         }
 
         // 0 = dia, 1 = noite de chuva
@@ -1664,6 +1685,43 @@
         }
         const entre = (a, b, v) => Math.max(0, Math.min(1, (v - a) / (b - a)));
 
+        // ---------- camadas largas
+        // Cada camada é cortada em pedaços de 300 de largura e só com as linhas que têm desenho.
+        // Na passagem do dia para a noite, cada pedaço à vista guarda a sua mistura pronta, e só UM é refeito por quadro.
+        // Antes a cidade inteira era desenhada duas vezes em todo quadro, e celular mais simples engasgava.
+        const PEDACO = 300, FOLGA_MISTURA = 0.02, ATRASO_MAXIMO = 0.1;
+        let misturaBase = 0;                  // de onde a passagem começou: 0 dia, 1 noite
+        let maisAtrasado = null;              // pedaço à vista que mais precisa ser refeito
+        const PRIMEIRA_LINHA = { ceu: 0, longe: 154, medio: 90, perto: 256, nevoa: 298, trajeto: 148, blocos: 206, calcada: 206, chao: 0 };      // acima dela a folha é vazia
+        function dividir(nome, dia, noite) {
+            const w = dia.width, y0 = PRIMEIRA_LINHA[nome], pedacos = [];
+            for (let x = 0; x < w; x += PEDACO) pedacos.push({ x, l: Math.min(PEDACO, w - x), mista: null, k: 0 });
+            return { w, y0, h: dia.height - y0, dia, noite, pedacos };
+        }
+        function misturar(c, p, k) {
+            if (!p.mista) { p.mista = document.createElement('canvas'); p.mista.width = p.l; p.mista.height = c.h; p.g = p.mista.getContext('2d'); }
+            p.g.globalAlpha = 1; p.g.clearRect(0, 0, p.l, c.h); p.g.drawImage(c.dia, p.x, c.y0, p.l, c.h, 0, 0, p.l, c.h);
+            p.g.globalAlpha = k; p.g.drawImage(c.noite, p.x, c.y0, p.l, c.h, 0, 0, p.l, c.h); p.k = k;
+        }
+        function desenharCamada(g, c, x, k) {
+            for (const p of c.pedacos) {
+                const px = x + p.x; if (px >= CL || px + p.l <= 0) continue;
+                const folha = (f) => g.drawImage(f, p.x, c.y0, p.l, c.h, px, c.y0, p.l, c.h);
+                if (k <= 0 || k >= 1) {
+                    p.k = k <= 0 ? 0 : 1;
+                    if (k <= 0 || c.nevoa) folha(c.dia);        // a névoa da noite fica por cima da do dia
+                    if (k >= 1) folha(c.noite);
+                    continue;
+                }
+                if (p.k === 0 || p.k === 1) p.k = misturaBase;          // ainda não entrou nesta passagem
+                const atraso = Math.abs(p.k - k);
+                if (atraso > ATRASO_MAXIMO) misturar(c, p, k);           // acabou de aparecer na tela
+                else if (atraso > FOLGA_MISTURA && (!maisAtrasado || atraso > maisAtrasado.atraso)) maisAtrasado = { c, p, atraso };
+                if (p.k > 0 && p.k < 1) g.drawImage(p.mista, px, c.y0);
+                else { if (p.k === 0 || c.nevoa) folha(c.dia); if (p.k === 1) folha(c.noite); }
+            }
+        }
+
         function drawStaticBackground() {
             if (!cenario) montarCenario();
             const { dia, noite, g, tela } = cenario, k = faseDoClima(), s = bgScroll / 2, T = climaTempo;
@@ -1672,9 +1730,11 @@
             if (topo < 0) { g.fillStyle = misturaCor(DIA.ceu[0], NOITE.ceu[0], k); g.fillRect(0, topo, CL, -topo); }   // tela comprida: mais céu
             // desenha a versão do dia e, por cima, a da noite com a força do momento
             const dois = (a, b, x, y) => { x = Math.round(x); y = Math.round(y); if (k < 1) { g.globalAlpha = 1; g.drawImage(a, x, y); } if (k > 0) { g.globalAlpha = k; g.drawImage(b, x, y); } g.globalAlpha = 1; };
-            const camada = (nome, f, y = 0) => { const w = dia[nome].width, off = Math.floor(s * f) % w; for (let x = -off; x < CL; x += w) dois(dia[nome], noite[nome], x, y); };
+            const L = cenario.camadas, camada = (nome, f) => { const w = L[nome].w, off = Math.floor(s * f) % w; for (let x = -off; x < CL; x += w) desenharCamada(g, L[nome], x, k); };
+            if (k <= 0 || k >= 1) misturaBase = k <= 0 ? 0 : 1;
+            maisAtrasado = null;
 
-            dois(dia.ceu, noite.ceu, 0, 0);
+            desenharCamada(g, L.ceu, 0, k);
             // sol vermelho: desce e some atrás dos prédios
             const sol = 1 - entre(0.15, 0.85, k);
             if (sol > 0) { g.globalAlpha = sol; g.drawImage(cenario.sol, 186 - 160, Math.round(176 - 160 + (1 - sol) * 90)); g.globalAlpha = 1; }
@@ -1683,22 +1743,23 @@
             const zx = CL + 40 - ((T * 9 + s * 0.03 + 60) % (CL + 420)); if (zx > -100) dois(dia.dirigivel, noite.dirigivel, zx, 118 + Math.sin(T * 0.8) * 2);
 
             camada('longe', 0.05); camada('medio', 0.11); camada('perto', 0.2);
-            g.drawImage(dia.nevoa, 0, 0); if (k > 0) { g.globalAlpha = k; g.drawImage(noite.nevoa, 0, 0); g.globalAlpha = 1; }
+            desenharCamada(g, L.nevoa, 0, k);
 
             // trajeto: roda-gigante atrás do parque, trem no viaduto
             const off = Math.floor(s * 0.42) % TRAJETO;
             for (let x = -off; x < CL; x += TRAJETO) {
                 const rx = x + 935; if (rx < CL && rx + 130 > 0) { const f = Math.floor(T * 5) % 6; dois(dia.rodas[f], noite.rodas[f], rx, CHAO - 176); }
-                dois(dia.trajeto, noite.trajeto, x, 0);
+                desenharCamada(g, L.trajeto, x, k);
                 if (x + PLACA.x < CL && x + PLACA.x + PLACA.w > 0) { const volta = Math.round((Math.floor(s * 0.42) + x) / TRAJETO), f = ordemDasFrases[volta % ordemDasFrases.length]; dois(textoDaPlaca(f, DIA), textoDaPlaca(f, NOITE), x + PLACA.x, PLACA.y); }
                 const tx = x + (T * 95 + 420) % 1500 - 300;
                 if (x + 790 > 0 && x < CL) { g.save(); g.beginPath(); g.rect(x + 30, 200, 740, 100); g.clip(); dois(dia.trem, noite.trem, tx, 261); g.restore(); }
-                dois(dia.blocos, noite.blocos, x, 0);
+                desenharCamada(g, L.blocos, x, k);
             }
             camada('calcada', 0.7);
 
             // rua
-            const co = Math.floor(s) % RUA; for (let x = -co; x < CL; x += RUA) dois(dia.chao, noite.chao, x, CHAO);
+            const co = Math.floor(s) % RUA; g.translate(0, CHAO); for (let x = -co; x < CL; x += RUA) desenharCamada(g, L.chao, x, k); g.translate(0, -CHAO);
+            if (maisAtrasado) misturar(maisAtrasado.c, maisAtrasado.p, k);
             // trânsito na rua, abaixo da calçada: nunca encosta no caminho do gato
             CARROS.forEach(c => {
                 const v = 900 + c.folga; let x = (c.x - s * 1 - T * c.vel) % v; if (x < 0) x += v; x -= 140; if (x > CL) return;
@@ -1879,9 +1940,10 @@
             ctx.restore();
         }
 
+        let placarMostrado = -1, pombasMostradas = -1;
         function updateHud() {
-            scoreDisplay.textContent = `SCORE: ${score}`;
-            pigeonsDisplay.textContent = `POMBAS: ${pigeonsCaptured}`;
+            if (score !== placarMostrado) { placarMostrado = score; scoreDisplay.textContent = `SCORE: ${score}`; }
+            if (pigeonsCaptured !== pombasMostradas) { pombasMostradas = pigeonsCaptured; pigeonsDisplay.textContent = `POMBAS: ${pigeonsCaptured}`; }
         }
 
         function resetGame() {
@@ -2186,7 +2248,7 @@
                 const ri = o === inimigoQueAcertou, q = o.quadros[ri ? Math.floor(t / 130) % 2 : 0];
                 const amassa = ri && t < 260 ? 0.22 * Math.cos(t / 40) * (1 - t / 260) : 0, sobe = ri && t > 500 ? Math.abs(Math.sin((t - 500) / 95)) * 9 : 0;
                 const w = Math.round(48 * (1 + amassa) / 2) * 2, h = Math.round(48 * (1 - amassa) / 2) * 2;
-                ctx.imageSmoothingEnabled = false; ctx.drawImage(imagemDo(q), Math.round(o.x + 24 - w / 2), Math.round(o.y + 48 - h - sobe), w, h);
+                ctx.imageSmoothingEnabled = false; ctx.drawImage(imagemDo(q), noChao(o.x) + 24 - w / 2, Math.round(o.y + 48 - h - sobe), w, h);
             }
             for (const p of pigeons) drawSprite(p.sprite, p.x, p.y, CAT_SCALE);
             if (t > 500 && inimigoQueAcertou) { umaVez('risada', () => tocar('risada')); ctx.globalAlpha = 1; escrever('HA HA', Math.min(540, inimigoQueAcertou.x + 24), inimigoQueAcertou.y - 20 - (Math.floor(t / 130) % 2 ? 6 : 0), 37, '#ff6a5e'); }
@@ -2266,20 +2328,19 @@
             lastFrameTime = timestamp;
             deltaTime = Math.min(deltaTime, MAX_DELTA_MS);
             const timeScale = deltaTime / TARGET_FRAME_MS;
+            const passos = Math.max(1, Math.ceil(timeScale / 1.6)), passo = timeScale / passos;
 
             ajustarCamera();
             ctx.setTransform(1, 0, 0, 1, 0, -camera.y);
             if (gameState === 'PLAYING') {
-                updatePlaying(timeScale);
-                atualizarJuice(timeScale, currentSpeed);
+                for (let i = 0; i < passos && gameState === 'PLAYING'; i++) { updatePlaying(passo); atualizarJuice(passo, currentSpeed); }
                 if (gameState === 'PLAYING') drawPlaying(); else desenharBatida(0);
             } else if (gameState === 'PAUSED') {
                 drawPlaying();
             } else if (gameState === 'HIT') {
                 desenharBatida(timeScale);
             } else if (gameState === 'START') {
-                atualizarCenaViva(timeScale);
-                atualizarJuice(timeScale, 5);
+                for (let i = 0; i < passos; i++) { atualizarCenaViva(passo); atualizarJuice(passo, 5); }
                 drawPlaying();
             }
             requestAnimationFrame(gameLoop);
