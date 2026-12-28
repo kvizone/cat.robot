@@ -671,6 +671,7 @@
             <div id="pause-overlay">
                 <h2>PAUSED</h2>
                 <button id="resume-btn" class="btn" type="button">RESUME</button>
+                <button id="quit-btn" class="btn" type="button">BACK TO START</button>
             </div>
         </div>
     </div>
@@ -2698,14 +2699,17 @@
         }
 
         bindButtonPlim(startBtn, startGame);
-        bindButtonPlim(restartBtn, () => {
+        const voltarAoInicio = () => {
+            pauseOverlay.classList.remove('active');
             if (!window.firebaseReady) loadLeaderboard();     // com internet, o ranking já se atualiza ao salvar a pontuação
             setScreen('start-screen');
             resetGame();
             gameState = 'START';
             musicaNormal();
             playStartCatMeowPurr();
-        });
+        };
+        bindButtonPlim(restartBtn, voltarAoInicio);
+        bindButtonPlim(document.getElementById('quit-btn'), voltarAoInicio);
         bindButtonPlim(pauseBtn, pauseGame);
         bindButtonPlim(resumeBtn, resumeGame);
 
