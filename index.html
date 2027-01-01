@@ -573,7 +573,7 @@
         .btn:active, .scrap-send-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--vermelho2); }
         .btn:focus-visible, .scrap-send-btn:focus-visible, .pause-btn:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; }
         .leaderboard-container { background: var(--caixa); padding: 18px 16px 10px; transition: background-color 2s; }
-        .leaderboard-container h2 { color: var(--texto); margin-bottom: 10px; }
+        .leaderboard-container h2 { color: var(--texto); margin-bottom: 10px; white-space: nowrap; font-size: min(1.5rem, 6.6vw); }
         #leaderboard-list li { color: var(--texto); padding: 7px 8px; line-height: 1.25; border-bottom: 2px solid var(--linha); }
         #leaderboard-list li:last-child { border-bottom: 0; }
         #leaderboard-list li:first-child:not(.empty-row) { background: var(--vermelho); border-bottom: 0; }
@@ -616,7 +616,7 @@
                 <button id="start-btn" class="btn" type="button">START GAME</button>
 
                 <div class="leaderboard-container">
-                    <h2>RANKING</h2>
+                    <h2>RANKING DO MÊS</h2>
                     <ul id="leaderboard-list"></ul>
                 </div>
                 </div>
@@ -628,7 +628,7 @@
                     <form id="scrap-form" class="scrap-form">
                         <div class="scrap-field">
                             <label for="scrap-name">Nome:</label>
-                            <input type="text" id="scrap-name" maxlength="15" placeholder="Seu nome" autocomplete="nickname">
+                            <input type="text" id="scrap-name" maxlength="12" placeholder="Seu nome" autocomplete="nickname">
                         </div>
 
                         <div class="scrap-field scrap-field-message">
@@ -676,132 +676,36 @@
         </div>
     </div>
 
-    <script src="/jogos/nomes.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <script src="/jogos/nomes.js?v=2"></script>
+    <script src="/jogos/placar.js?v=1"></script>
     <script>
-        (function initFirebase() {
-            if (typeof firebase === 'undefined') {
-                console.error('[Cat Robot] SDK do Firebase não carregou. Verifique sua conexão.');
-                return;
-            }
-
-            const firebaseConfig = {
-                apiKey: "AIzaSyDWJYvcmBwxcQkwTiejdb1PlyfKf6gWzHM",
-                authDomain: "robot-runner-588b0.firebaseapp.com",
-                databaseURL: "https://robot-runner-588b0-default-rtdb.firebaseio.com",
-                projectId: "robot-runner-588b0",
-                storageBucket: "robot-runner-588b0.firebasestorage.app",
-                messagingSenderId: "975056817544",
-                appId: "1:97506817544:web:5eae27044fea3e804d3e3d",
-                measurementId: "G-X1GV3HK9KK"
-            };
-
-            try {
-                firebase.initializeApp(firebaseConfig);
-            } catch (error) {
-                if (!/already exists/i.test(error.message)) {
-                    console.error('[Cat Robot] Erro ao iniciar Firebase:', error);
-                    return;
-                }
-            }
-
-            const database = firebase.database();
-            const SCRAP_LIST_LIMIT = 100;
-
-            database.ref('.info/connected').on('value', (snapshot) => {
-                window.firebaseConectado = snapshot.val() === true;
-            });
+        // Banco: projeto prismo-jogos, junto com os outros jogos (jogos/cat-robot-AAAA-MM/ranking e jogos/cat-robot/mural)
+        (function initBanco() {
+            if (!window.PRISMO_PLACAR) { console.error('[Cat Robot] Ranking não carregou. Verifique sua conexão.'); return; }
+            const placar = window.PRISMO_PLACAR.criar('cat-robot');
 
             window.salvarPontuacao = function(nomeJogador, pontos) {
-                return database.ref('ranking/').push({
-                    nome: nomeJogador,
-                    pontuacao: Number(pontos),
-                    data: new Date().toISOString()
-                }).then(() => {
-                    if (listaRanking) listaRanking.push({ nome: nomeJogador, pontuacao: Number(pontos) });      // junta a sua sem baixar tudo de novo
-                    window.carregarRankingFirebase();
-                }).catch((error) => {
-                    console.error('[Cat Robot] Erro ao salvar pontuação:', error.code, error.message);
-                });
+                return placar.salvar(nomeJogador, pontos).then(mostrarRanking, (error) => console.error('[Cat Robot] Erro ao salvar pontuação:', error));
             };
 
             // nome é texto de visitante: nunca entra como código na página
             const limpo = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-            let listaRanking = null, rankingLidoEm = 0;
-            window.carregarRankingFirebase = function() {
-                if (listaRanking && Date.now() - rankingLidoEm < 5 * 60000) { mostrarRanking(); return; }
-                database.ref('ranking/').orderByChild('pontuacao').limitToLast(200).once('value', (snapshot) => {
-                    listaRanking = [];
-                    snapshot.forEach((childSnapshot) => {
-                        const j = childSnapshot.val();
-                        if (j && j.nome && Number.isFinite(Number(j.pontuacao))) listaRanking.push(j);
-                    });
-                    rankingLidoEm = Date.now();
-                    mostrarRanking();
-                }).catch((error) => {
-                    console.error('[Cat Robot] Erro ao ler ranking:', error.code, error.message);
-                });
+            window.carregarRankingOnline = function() {
+                return placar.top().then(mostrarRanking, (error) => console.error('[Cat Robot] Erro ao ler ranking:', error));
             };
 
-            function mostrarRanking() {
-                // cada nome aparece uma vez só, com a melhor pontuação, até completar 10 pessoas
-                const vistos = new Set();
-                const top10 = listaRanking
-                    .sort((a, b) => Number(b.pontuacao) - Number(a.pontuacao))
-                    .filter(j => { const n = String(j.nome).trim().toUpperCase(); return !vistos.has(n) && vistos.add(n); })
-                    .slice(0, 10);
-
+            function mostrarRanking(lista) {
                 const tabela = document.getElementById('leaderboard-list');
                 if (!tabela) return;
-
-                tabela.innerHTML = '';
-
-                if (top10.length === 0) {
-                    tabela.innerHTML = '<li class="empty-row">NO SCORES YET</li>';
-                    return;
-                }
-
-                top10.forEach((jogador, index) => {
-                    tabela.innerHTML += `
-                        <li>
-                          <span>${index + 1}. ${limpo(jogador.nome)}</span>
-                          <span class="rank-score">${limpo(jogador.pontuacao)}</span>
-                        </li>
-                    `;
-                });
+                tabela.innerHTML = lista.length ? lista.map((j, i) => `<li><span>${i + 1}. ${limpo(j.nome)}</span><span class="rank-score">${limpo(j.pontos)}</span></li>`).join('') : '<li class="empty-row">NO SCORES YET</li>';
             }
 
-            window.salvarScrap = function(scrap) {
-                return database.ref('scraps/').push({
-                    nome: String(scrap.nome).slice(0, 15),
-                    mensagem: String(scrap.mensagem).slice(0, 75),
-                    data: new Date().toISOString()
-                });
-            };
+            const paraMural = lista => window.atualizarListaScraps(lista.map(x => ({ nome: x.nome, mensagem: x.texto, data: x.quando })));
+            window.salvarScrap = scrap => placar.recado(scrap.nome, scrap.mensagem).then(paraMural);
+            window.addEventListener('load', () => { placar.mural().then(paraMural, (error) => console.error('[Cat Robot] Erro ao ler mural:', error)); });
 
-            window.iniciarListenerScraps = function() {
-                database.ref('scraps/').limitToLast(SCRAP_LIST_LIMIT).on('value', (snapshot) => {
-                    const lista = [];
-                    snapshot.forEach((childSnapshot) => {
-                        const scrap = childSnapshot.val();
-                        if (scrap && scrap.nome && scrap.mensagem && scrap.data) {
-                            lista.push(scrap);
-                        }
-                    });
-                    lista.sort((a, b) => (Date.parse(b.data) || 0) - (Date.parse(a.data) || 0));
-                    window.atualizarListaScraps(lista);
-                }, (error) => {
-                    console.error('[Cat Robot] Listener scraps falhou:', error.code, error.message);
-                });
-            };
-
-            window.addEventListener('load', () => {
-                window.iniciarListenerScraps();
-            });
-
-            window.firebaseReady = true;
+            window.bancoPronto = true;
         })();
     </script>
 
@@ -2497,13 +2401,6 @@
             scrapStatus.classList.toggle('success', type === 'success');
         }
 
-        // Espera a conexão por alguns segundos. Sem internet é melhor avisar do que deixar o recado preso no "Enviando..."
-        async function esperarConexao(ms) {
-            const limite = Date.now() + ms;
-            while (!window.firebaseConectado && Date.now() < limite) await new Promise(r => setTimeout(r, 100));
-            return !!window.firebaseConectado;
-        }
-
         let enviandoScrap = false;
         async function submitScrap(event) {
             event.preventDefault();
@@ -2519,7 +2416,6 @@
             scrapSendBtn.textContent = 'Enviando...';
 
             try {
-                if (!await esperarConexao(4000)) throw new Error('sem conexão');
                 await window.salvarScrap({ nome, mensagem });
                 scrapMessageInput.value = '';
                 setScrapStatus('Scrap enviado!', 'success');
@@ -2573,8 +2469,8 @@
         };
 
         function loadLeaderboard() {
-            if (window.firebaseReady && typeof window.carregarRankingFirebase === 'function') {
-                window.carregarRankingFirebase();
+            if (window.bancoPronto && typeof window.carregarRankingOnline === 'function') {
+                window.carregarRankingOnline();
                 return;
             }
 
@@ -2701,7 +2597,7 @@
         bindButtonPlim(startBtn, startGame);
         const voltarAoInicio = () => {
             pauseOverlay.classList.remove('active');
-            if (!window.firebaseReady) loadLeaderboard();     // com internet, o ranking já se atualiza ao salvar a pontuação
+            if (!window.bancoPronto) loadLeaderboard();     // com internet, o ranking já se atualiza ao salvar a pontuação
             setScreen('start-screen');
             resetGame();
             gameState = 'START';
